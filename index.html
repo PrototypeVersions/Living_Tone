@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0c">
+<title>Aftertone · Guitar studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header><div class="wrap top">
+ <div class="brand"><svg viewBox="0 0 44 36" aria-hidden="true"><path d="M2 15v6m5-11v16m5-21v26m5-29v32m5-26v20m5-17v14m5-19v24m5-19v14m5-10v6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Aftertone</div>
+ <nav><button class="selected" id="home" data-icon="studio">Studio</button><button id="guide" data-icon="guitar">Play guide</button><button id="rig" data-icon="sliders">Rig</button></nav>
+ <div class="tools"><button id="sessions" data-icon="folder">Sessions</button><button id="help" class="icon" data-icon="help" aria-label="Help"></button></div>
+</div></header>
+<main class="wrap">
+<section class="hero" id="scene">
+ <canvas id="land" aria-hidden="true"></canvas><canvas id="dust" aria-hidden="true"></canvas>
+ <div class="intro">
+  <div class="eyebrow"><span class="star" data-icon="stars"></span> <span id="genre"></span> <span class="sub">/</span> SOUNDSCAPE</div>
+  <button id="choose" aria-label="Choose soundscape"><h1 id="title">Silver Tide</h1><span data-icon="down"></span></button>
+  <div class="meta"><button id="key"></button><i></i><button id="tempo"></button><i></i><span>4/4</span></div>
+ </div>
+ <div class="corner"><button id="prev" class="icon" aria-label="Previous soundscape" data-icon="left"></button><button id="next" class="icon" aria-label="Next soundscape" data-icon="right"></button></div>
+ <div class="transport"><button id="play" data-icon="play" aria-label="Play"></button><button id="stop" aria-label="Stop" data-icon="stop"></button><time id="clock">00:00</time>
+ <div class="master"><button class="icon" data-icon="volume" aria-label="Mute output" id="mute"></button><input aria-label="Master volume" type="range" id="volume" value="68"><button class="icon" id="focus" data-icon="expand" aria-label="Focus mode"></button></div></div>
+</section>
+<div class="desk">
+ <section class="tracks">
+  <div class="toolbar"><h2>Layers <span id="count"></span></h2><div class="actions">
+   <button id="import" class="outline" data-icon="upload">Import</button>
+   <button id="capture" class="solid"><b class="dot"></b>Record guitar</button>
+  </div></div>
+  <div id="mixer"></div>
+  <div class="bottom"><button id="input" data-icon="plug">Connect input</button><meter id="meter" value="0" min="0" max="1" hidden></meter><span id="inputState"></span><button id="recall" hidden data-icon="history">Keep last 15s</button><button id="print" data-icon="disc">Record mix</button></div>
+ </section>
+ <aside>
+  <div class="flex"><h2><span data-icon="orbit"></span>Conductor</h2><button class="switch" id="auto" role="switch" aria-label="Autonomous conductor" aria-checked="true"></button></div>
+  <div id="chapter"><div class="flex"><span class="eyebrow" id="stage"></span><button id="period"></button></div>
+  <canvas id="orbit" width="680" height="144" aria-label="Composition arc"></canvas><div id="ticks"></div></div>
+  <div class="controls" id="macros"></div>
+ </aside>
+</div>
+</main>
+<dialog id="modal"><div class="flex"><h2 id="heading"></h2><button id="close" class="icon" data-icon="x" aria-label="Close"></button></div><div id="content"></div></dialog>
+<div id="notice" role="status"></div>
+<input hidden type="file" id="files" accept="audio/*" multiple>
+<script src="music.js"></script><script src="presets.js"></script><script src="landscape.js"></script><script src="audio.js"></script><script src="studio.js"></script><script src="panels.js"></script>
+</body></html>
