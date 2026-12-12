@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Aftertone · Audio checks</title>
+<style>body{background:#111;color:#eee;font:16px/1.6 system-ui;max-width:46rem;margin:8vh auto;padding:1em}a{color:white}pre{white-space:pre-wrap}</style>
+<a href="../">Return to Aftertone</a><h1>Offline audio checks</h1>
+<p>These checks synthesize two bars of each score in memory, with a test guitar-like tone. No speaker, microphone, device access or local files are used.</p>
+<pre id="results"></pre>
+<script src="../music.js"></script><script src="../audio.js"></script>
+<script>
+const report=s=>document.querySelector('pre').textContent+=s+'\n';
+function renderTracks(){}
+(async()=>{
+ for(const [id,w] of worlds.entries()){
+   Object.assign(state,{id,root:w.key,bpm:w.bpm,memory:100});
+   const sr=24000;
+   ctx=new OfflineAudioContext(2,Math.ceil(sr*secBar()*2),sr);
+   master=gain(ctx.destination);bus=gain(master);wet=gain(master);delay=ctx.createDelay(2);
+   tracks=voices.map(name=>({name,volume:65}));mix();
+   const test=Float32Array.from({length:sr*2},(_,i)=>.1*Math.sin(2*Math.PI*220*i/sr)*Math.exp(-6*((i/sr)%1)));
+   const t=addClip(test,sr,'Test');playing=true;startClip(t,0);
+   schedule(0,.01);schedule(1,secBar());
+   const rendered=await ctx.startRendering();playing=false;
+   const l=rendered.getChannelData(0),r=rendered.getChannelData(1);
+   const {peak,rms}=stats(l);
+   if(!(rms>.005&&peak<1&&r.some((v,i)=>Math.abs(v-l[i])>.001)))throw Error('Invalid level or stereo image for '+w.name);
+   report(w.name+' passed · Peak '+peak.toFixed(3)+' · RMS '+rms.toFixed(3));
+ }
+ report('All five renders passed.');
+})().catch(e=>report('Failed · '+e.message));
+</script></html>

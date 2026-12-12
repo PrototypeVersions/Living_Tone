@@ -7,7 +7,7 @@ function panel(title,markup){
 function closePanel(){$('modal').close()}
 bind('close',closePanel);
 $('modal').onclose=()=>{$('content').replaceChildren();document.body.append($('notice'))};
-$('modal').onclick=e=>{if(e.target===$('modal')&&!e.target.getBoundingClientRect().contains?.(e.clientX,e.clientY)){
+$('modal').onclick=e=>{if(e.target===$('modal')){
  const b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePanel()
 }};
 function choices(title,list,fn){
@@ -18,24 +18,29 @@ function choose(){
  choices('Soundscapes',worlds.map((w,i)=>[w.name,w.feel+' · '+notes[w.key]+'m · '+w.bpm+' BPM',i===state.id]),i=>change(i));
 }
 function periodPanel(){
- const values=[20,80,240,480,960];
- choices('Length of one arc',values.map(n=>[n+' bars',timeText(n*secBar()),state.period===n]),i=>{state.period=values[i];$('period').innerHTML=state.period+' bars '+icon('down')});
+ const hour=state.bpm*15,values=[20,80,240,480,hour];
+ choices('Length of one arc',values.map(n=>[n===hour?'One hour':n+' bars',timeText(n*secBar()+.001),state.period===n]),i=>{state.period=values[i];$('period').innerHTML=state.period+' bars '+icon('down')});
 }
 function tuning(){
  panel('Key & tempo','<p>Changing the backing restarts playback. Guitar takes keep their original pitch and duration.</p><div class="line"><select aria-label="Key" id="tonic">'+notes.map((n,i)=>'<option value="'+i+'" '+(state.root===i?'selected':'')+'>'+n+' minor</option>').join('')+'</select><label><input id="speed" type="number" min="45" max="160" value="'+state.bpm+'"> BPM</label><button class="solid" id="apply">Apply</button></div>');
  bind('apply',()=>{const bpm=Number($('speed').value),root=Number($('tonic').value);if(!Number.isInteger(bpm)||bpm<45||bpm>160)throw Error('Use 45–160 BPM');closePanel();return change(state.id,root,bpm)});
 }
 function help(){
- panel('Playing Aftertone','<p><b>1 · Listen.</b> Press Play or Space. Choose a different soundscape by its title. Play guide shows you where to start on the neck.</p><p><b>2 · Add a phrase.</b> Use headphones. Select your guitar input, check its meter and press R to start or finish a take. The input stays armed until you disconnect it. Keep last 15s rescues a phrase you just played. Import accepts audio files.</p><p><b>3 · Let go.</b> Leave the Conductor on and keep your Mac awake. Movement changes the blend, tone and stereo position. Space adds reverb and delay. Memory brings back fragments of your audio at different speeds and directions. The meter above the sliders shows which of five chapters is playing. Choose a longer arc for a slow build.</p><p><b>4 · Keep the result.</b> Record mix captures browser playback, including looped takes. Finish mix downloads it. Save an editable project in Sessions before closing this tab. Your files stay on this device.</p><p>M mutes a layer. S solos it. The three dots open the layer editor. Stop resets the clock. Reverb tails fade naturally.</p>');
+ panel('Playing Aftertone','<p><b>1 · Listen.</b> Press Play or Space. Choose a different soundscape by its title. Play guide shows you where to start on the neck.</p><p><b>2 · Add a phrase.</b> Use headphones. Select your guitar input, check its meter and press R to start or finish a take. The input stays armed until you disconnect it. Keep last 15s rescues a phrase you just played. Import accepts audio files.</p><p><b>3 · Let go.</b> Leave the Conductor on and keep your Mac awake. Movement changes the blend, tone and stereo position. Space adds reverb and delay. Memory brings back fragments at different speeds and directions. It also listens for accents and brightness changes in your recordings, then answers that contour with new notes from the current chord. The meter above the sliders shows which of five chapters is playing. Choose a longer arc for a slow build.</p><p><b>4 · Keep the result.</b> Record mix captures browser playback, including looped takes. Finish mix downloads it. Save an editable project in Sessions before closing this tab. Your files stay on this device.</p><p>M mutes a layer. S solos it. The three dots open the layer editor. Stop resets the clock. Reverb tails fade naturally.</p>');
 }
 async function inputs(start=false){
  if(take)throw Error('Finish your current take first.');
+ const wasConnected=!!liveStream;
  const devices=(await navigator.mediaDevices?.enumerateDevices()||[]).filter(d=>d.kind==='audioinput');
  panel('Guitar input','<p>Use headphones and choose your guitar’s USB input. Capture uses channel 1, with no software monitoring. Check that the meter moves only when you play.</p><div class="line"><select aria-label="Audio device" id="device"><option value="">System default</option>'+devices.filter(d=>d.deviceId).map((d,i)=>'<option value="'+esc(d.deviceId)+'">'+esc(d.label||'Input '+(i+1))+'</option>').join('')+'</select></div><p>Chrome may hide device names until permission is granted. Once connected, Aftertone keeps a rolling 15 seconds in memory. Disconnect to clear it.</p><div class="line">'+(liveStream?'<button class="outline" id="off">Disconnect</button>':'')+'<button id="arm" class="solid">Connect'+(start?' & record':'')+'</button></div>');
  if(liveStream){$('device').value=liveStream.getAudioTracks()[0].getSettings().deviceId||'';bind('off',()=>{disarm();closePanel()})}
  bind('arm',async()=>{const chosen=$('device').value;
    $('arm').disabled=true;
-   try{await arm(chosen);closePanel();if(start)await capture()}finally{if($('arm'))$('arm').disabled=false}
+   try{await arm(chosen);
+     if(!wasConnected&&!chosen&&start&&!/tone master|thr30|usb audio/i.test(sourceName)){
+       await inputs(true);toast('Connected to '+sourceName+'. Select the guitar input before recording.');return;
+     }
+     closePanel();if(start)await capture()}finally{if($('arm'))$('arm').disabled=false}
  });
 }
 function layerPanel(t){
@@ -84,7 +89,7 @@ async function restore(f){
  const len=new DataView(await f.slice(0,4).arrayBuffer()).getUint32(0,true);valid(len,1,65536);
  const {version,state:s,data}=JSON.parse(await f.slice(4,len+4).text());
  if(version!==1||!Array.isArray(data)||data.length<4||data.length>16||typeof s.auto!=='boolean')throw Error('Not an Aftertone project');
- for(const [key,lo,hi] of [['id',0,4],['root',0,11],['bpm',45,160],['period',20,960],['volume',0,100],['motion',0,100],['space',0,100],['memory',0,100]])
+ for(const [key,lo,hi] of [['id',0,4],['root',0,11],['bpm',45,160],['period',20,2400],['volume',0,100],['motion',0,100],['space',0,100],['memory',0,100]])
    if(!Number.isInteger(valid(s[key],lo,hi)))throw Error('Invalid project');
  let cursor=4+len;const imported=[];
  for(const [i,item] of data.entries()){

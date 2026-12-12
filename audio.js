@@ -105,17 +105,32 @@ function schedule(bar,time){
  const {energy,stage}=movement(bar,state.period),m=state.auto?state.motion/100:0;
  const r=randomSeed(bar*9317+9819),e=.56+(energy-.56)*m*1.35;
  const duck=liveStream&&ctx.currentTime-lastLoud<2.5;
- for(const ev of score(state.id,bar,e,m,state.root))note(ev,time+ev.t*secBar()/4,secBar()/4);
- const clips=tracks.slice(4);
+ const clips=tracks.slice(4),audible=clips.filter(t=>!silent(t));
+ const answer=state.auto&&!duck&&bar%2===1&&audible.length&&r()<state.memory/100;
+ const events=score(state.id,bar,e,m,state.root);
+ if(answer){
+   const t=audible[Math.floor(r()*audible.length)],p=t.best[Math.floor(r()*t.best.length)];
+   p.pattern??=imprint(t.buffer.getChannelData(0),t.buffer.sampleRate,p);
+   if(p.pattern.length){
+     const voice=stage===3?3:1;
+     for(let i=events.length-1;i>=0;i--)if(events[i].voice===voice)events.splice(i,1);
+     events.push(...reply(p.pattern,state.id,bar,state.root,stage));
+   }
+ }
+ for(const ev of events)note(ev,time+ev.t*secBar()/4,secBar()/4);
  tracks.forEach((t,i)=>{
    const weight=i<4?[.67+e*.45,.43+e*.8,.6+e*.65,.58+e*.64][i]:stage===4?1:clips.length>1?.25+.75*(.5+.5*Math.cos(i*3+bar*.52)):.88;
-   const level=(1+(weight-1)*m)*(duck&&i<4?1-.38*m:1);
+   // Stagger the disappearances. A soloed take always keeps its foundation.
+   const breathe=i>=4&&audible.length>1&&!t.solo&&stage!==4;
+   const focus=(Math.floor(bar/4)+stage)%Math.max(1,audible.length);
+   const blend=breathe&&audible[focus]!==t?Math.max(.03,1-1.42*m):1;
+   const level=(1+(weight-1)*m)*(duck&&i<4?1-.38*m:1)*blend;
    t.layer.gain.setTargetAtTime(level,time,.45);
    t.filter.frequency.setTargetAtTime(13500-m*(10000-6200*Math.sin(bar*.33+i)),time,.8);
    t.pan.pan.setTargetAtTime((t.balance||0)/100*(1-.35*m)+Math.sin(i*2+bar*.27)*.35*m,time,.8);
  });
- if(state.auto&&clips.length&&r()<state.memory/100*(duck?.22:1)){
-   const t=clips[Math.floor(r()*clips.length)];
+ if(state.auto&&audible.length&&r()<state.memory/100*(duck?.22:1)){
+   const t=audible[Math.floor(r()*audible.length)];
    echo(t,bar,time+secBar()*(r()<.5?.25:.5),e,r);
  }
 }
@@ -141,27 +156,30 @@ async function play(){
    for(const ev of list)if(ev.voice&&ev.t*secBar()/4>=offset)note(ev,begin+ev.t*secBar()/4-offset,secBar()/4);
    for(const ev of score(state.id,b-b%2,.56,.5,state.root).filter(e=>e.voice===0))note({...ev,len:Math.max(1,(2-b%2-offset/secBar())*4)},begin,secBar()/4);
  }
- tracks.slice(4).forEach(t=>startClip(t,begin,paused));
+ tracks.slice(4).forEach(t=>startClip(t,begin,t.savedPosition??paused));
  tick();transport();
 }
-function halt(reset=true){
+function halt(reset=true,finishMix=reset){
  paused=reset?0:elapsed();playing=false;
  for(const s of active)s.stop();
  for(const t of tracks){
+   if(t.buffer)t.savedPosition=reset?0:t.source?Math.max(0,ctx.currentTime-t.origin):t.savedPosition;
    t.source=null;
    if(!t.layer)continue;
    for(const p of [t.layer.gain,t.pan.pan,t.filter.frequency])p.cancelScheduledValues(ctx.currentTime);
  }
- if(reset&&recordingMix?.state==='recording')recordingMix.stop();
+ if(finishMix&&recordingMix?.state==='recording')recordingMix.stop();
  transport();
 }
 function addClip(a,sr,name,opts={}){
- if(tracks.length>=16)throw Error('Twelve audio layers are already in this session.');
+ if(tracks.length>=(take?15:16))throw Error('Remove an audio layer to make room.');
  if(a.length<.12*sr)throw Error('Play for a little longer.');
  if(a.length>sr*60*16)throw Error('Choose an audio file shorter than 16 minutes.');
  const measured=stats(a);
  if(!(measured.peak>.00005))throw Error('No signal found. Check the input and try again.');
  const buffer=ctx.createBuffer(1,a.length,sr);buffer.copyToChannel(a,0);
+ const edge=Math.min(Math.round(.008*sr),a.length>>2),pcm=buffer.getChannelData(0);
+ for(let i=0;i<edge;i++){pcm[i]*=i/edge;pcm[a.length-1-i]*=i/edge}
  const t={name,buffer,rate:1,volume:78,boost:0,balance:0,...opts,...measured,best:phrases(a,sr,secBar())};
  tracks.push(t);connect(t);mix();
  if(playing)startClip(t,ctx.currentTime+.035);

@@ -78,3 +78,35 @@ function score(id,bar,energy,motion,root){
   return out;
 }
 if(typeof module!=='undefined')module.exports={worlds,stats,phrases,score,movement,clamp};
+
+// Extract the rhythm and relative brightness of a phrase. Brightness is used
+// for contour, not as a pitch estimate, so this also works with chords or fuzz.
+function imprint(samples,sr,phrase){
+ const start=Math.floor(phrase.start*sr),span=Math.round(phrase.length*sr);
+ const features=[];
+ for(let i=0;i<16;i++){
+   let power=0,change=0;
+   const a=start+Math.floor(i*span/16),b=Math.min(samples.length,start+Math.floor((i+1)*span/16));
+   for(let j=a+1;j<b;j++){
+     power+=samples[j]**2;change+=(samples[j]-samples[j-1])**2;
+   }
+   const rms=Math.sqrt(power/Math.max(1,b-a)),prev=features.at(-1)?.rms||0;
+   features.push({i,rms,flux:rms-.87*prev,color:Math.sqrt(change/(power+1e-12))});
+ }
+ const peak=Math.max(...features.map(f=>f.rms)),accents=[];
+ for(const f of features.sort((a,b)=>b.flux-a.flux)){
+   if(f.rms>peak*.12&&f.flux>.035*peak&&accents.every(g=>Math.abs(g.i-f.i)>1))accents.push(f);
+   if(accents.length===5)break;
+ }
+ const ranked=accents.slice().sort((a,b)=>a.color-b.color);
+ return accents.sort((a,b)=>a.i-b.i).map(f=>({step:f.i,weight:f.rms/peak,rank:ranked.indexOf(f)}));
+}
+function reply(pattern,id,bar,root,stage){
+ const w=worlds[id],d=w.chords[Math.floor(bar/2)%w.chords.length];
+ return pattern.map(({step,rank,weight})=>{
+   const j=stage===2?pattern.length-rank-1:rank;
+   const n=48+root+degree(d+[0,2,4,6,7][j]);
+   return {voice:stage===3?3:1,t:(stage===4?15-step:step)/4,n:n>83?n-12:n,len:1.5+weight,amp:.038+.043*weight,pan:.48*Math.sin(step*2)};
+ });
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{imprint,reply});

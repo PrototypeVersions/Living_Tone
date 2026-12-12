@@ -32,3 +32,14 @@ for(const file of process.argv.slice(2)){
  }
 }
 })().catch(e=>{console.error(e);process.exitCode=1});
+const {imprint,reply}=require('../music.js');
+const sample=Float32Array.from({length:32000},(_,i)=>i%8000<1500?.3*Math.sin(i*(1+Math.floor(i/8000))*.05):0);
+const motif=imprint(sample,8000,{start:0,length:4});
+assert.deepEqual(motif.map(m=>m.step),[0,4,8,12]);
+assert.deepEqual(motif.map(m=>m.rank),[0,1,2,3]);
+for(let stage=0;stage<5;stage++){
+ const response=reply(motif,0,1,2,stage);
+ assert.equal(response.length,4);
+ assert(response.every(e=>e.t>=0&&e.t<4));
+}
+console.log('Checked rhythm and contour responses');
