@@ -1,0 +1,172 @@
+'use strict';
+// Finger numbers use the same voicings as the Silver Tide practice sheets.
+const shapes=[
+ [[1,3,2],[1,3,2]], [[1,3,3],[1,4,3]], [[1,1,2],[1,1,2]], [[0,1,0],[0,1,0]]
+];
+const melodies={
+ melody:[[0,1,3],[3,1,6],[5,0,5],[9,0,3],[12,0,1],[15,1,3],[19,2,2],[23,1,3]],
+ swell:[[0,0,10],[5,0,8],[10,0,5],[15,1,6],[20,1,3]]
+};
+const stringNames=['High e','B','G','D','A','Low E'];
+function silver(){return state.id===0&&state.root===2}
+function refreshRecorder(){
+ const locked=!!(fixed||take);
+ $('chapter').hidden=backing!=='studio';$('macros').hidden=backing!=='studio';$('auto').hidden=backing!=='studio';
+ $('sideTitle').textContent=backing==='studio'?'Conductor':'Practice';
+ $('practiceHelp').hidden=backing==='studio';
+ $('duration').value=loopBars;$('duration').disabled=locked;
+ $('backing').value=backing;
+ $('guideLabel').hidden=!silver()||loopBars!==8;
+ $('cueStyle').value=takeGuide;$('cueStyle').disabled=locked;
+ $('perform').hidden=!fixed;$('takeLine').hidden=!fixed;
+ document.body.classList.toggle('tracking',!!fixed);
+ if(fixed){document.body.classList.remove('focus');$('scene').scrollIntoView({block:'nearest'})}
+ $('focus').disabled=!!fixed;$('focus').innerHTML=icon(document.body.classList.contains('focus')?'shrink':'expand');
+ for(const id of ['prev','next','choose','tempo','key','sessions','input','recall','pedal','guide','rig','help','import','period'])$(id).disabled=!!fixed;
+ $('pedal').innerHTML=icon('plug')+(footMap?'Footswitch on':'Footswitch');
+ lastCue='';showCount();
+}
+function chordSVG(rows,digits,selected,cols){
+ const step=360/cols;
+ let html='<svg viewBox="0 0 452 202" role="img" aria-label="Fretboard, high e on top"><g text-anchor="middle" font-family="system-ui" fill="#ccc" font-size="14">';
+ for(let i=0;i<=cols;i++){
+   const x=75+i*step;
+   html+='<path d="M'+x+' 26V194" stroke="#929295" stroke-width="'+(i?1:4)+'"/>';
+   if(i)html+='<text x="'+(x-step*.5)+'" y="17">'+i+'</text>';
+ }
+ for(let i=0;i<6;i++){
+   const y=40+i*28,active=selected===i;
+   html+='<text x="24" y="'+(y+5)+'">'+stringNames[i]+'</text><path d="M75 '+y+'H435" stroke="'+(active?'white':'#767679')+'" stroke-width="'+(.95+i*.22)+'"/>';
+   if(rows[i]!=null){
+     const x=rows[i]===0?56:75+(rows[i]-.5)*step;
+     html+='<circle cx="'+x+'" cy="'+y+'" r="12" stroke="#eee" fill="'+(active?'white':'#343437')+'"/><text x="'+x+'" y="'+(y+5)+'" font-weight="bold" fill="'+(active?'black':'white')+'">'+(digits[i]||'○')+'</text>';
+   }
+ }
+ return html+'</g></svg>';
+}
+function showCue(p,dt,bar,beat){
+ const count=dt<0,remain=Math.ceil(-dt/p.beat);
+ const current=chordAt(bar),next=chordAt(bar+2);
+ const mode=silver()&&p.bars===8?takeGuide:'chords';
+ let name=current.name,detail='Next   '+next.name,board='',key;
+ const label=count?(remain>4?'Get ready':'Count in   '+remain):'Recording   ·   Bar '+(bar-p.index+1)+' / '+p.bars+'   ·   Beat '+(beat+1);
+ if(mode!=='chords'){
+   const list=melodies[mode],seconds=Math.max(0,dt)*state.bpm/68;
+   const i=Math.max(0,list.findLastIndex(a=>a[0]<=seconds));
+   const [,s,f]=list[i],following=list[i+1],rows=[];rows[s]=f;
+   name=stringNames[s]+' · fret '+f;
+   detail=following?'Next   '+stringNames[following[1]]+' · fret '+following[2]:'Let it ring';
+   key=label+mode+i;
+   if(key!==lastCue)board=chordSVG(rows,rows,s,mode==='melody'?6:10);
+ }else{
+   key=label+name;
+   if(key!==lastCue&&silver()){
+     const [rows,digits]=shapes[Math.floor(bar/2)%4],pick=[2,1,0,-1,1,2,-1,-1][(bar%2)*4+beat];
+     board=chordSVG(rows,digits,count?-1:pick,3);
+     detail=(count?'Hold the shape':pick<0?'Let ring':'Pick '+stringNames[pick])+'   ·   Next '+next.name;
+   }
+ }
+ if(lastCue===key)return;
+ lastCue=key;
+ $('recordState').textContent=label;$('nowNote').textContent=name;$('nextNote').textContent=detail;
+ $('strings').innerHTML=board;$('strings').hidden=!board;
+}
+let lastCue='';
+function showCount(){
+ const p=fixed,dt=p?ctx.currentTime-p.start:0;
+ const local=p?clamp(dt/p.beat,0,p.bars*4-.000001):elapsed()*4/secBar();
+ const bar=(p?.index||0)+Math.floor(local/4);
+ const waiting=p&&dt<0,remain=waiting?Math.ceil(-dt/p.beat):0;
+ const beat=waiting?(4-remain)%4:Math.floor(local%4);
+ const chord=chordAt(bar),next=chordAt(bar+2);
+ const text=waiting?(remain>4?'Waiting for count-in':'Count in · '+remain)+'   →   '+chord.name:
+   chord.name+'   →   '+next.name+'   ·   '+(p?'Bar '+(bar-p.index+1)+' of '+p.bars:'Beat '+(Math.floor(local%8)+1)+' of 8');
+ if($('harmony').textContent!==text)$('harmony').textContent=text;
+ [...$('beatDots').children].forEach((el,i)=>el.classList.toggle('active',playing&&i===beat));
+ const hint=p?(waiting?'Start after four clicks':'Auto-stop in '+Math.ceil(Math.max(0,p.end-ctx.currentTime))+'s'):
+  take?'Press R to finish':loopBars?'4 clicks · '+(loopBars*secBar()).toFixed(1)+'s · Auto-stop':'Press R to start and finish';
+ if($('recHint').textContent!==hint)$('recHint').textContent=hint;
+ if(backing!=='studio'){
+   const seq=worlds[state.id].chords;
+   const k=Math.floor(bar/2)%seq.length;
+   if($('practiceChords').dataset.key!==state.id+'-'+state.root+'-'+k){
+     $('practiceChords').dataset.key=state.id+'-'+state.root+'-'+k;
+     $('practiceChords').innerHTML=seq.map((_,i)=>'<span class="'+(i===k?'lit':'')+'">'+chordAt(i*2).name+'</span>').join('');
+   }
+ }
+ if(p){
+   $('takeLine').firstChild.style.width=(100*local/(p.bars*4))+'%';
+   showCue(p,dt,bar,waiting?0:beat);
+ }
+}
+bind('duration',e=>{loopBars=Number(e.target.value);e.target.blur();refreshRecorder()},'change');
+bind('cueStyle',e=>{takeGuide=e.target.value;e.target.blur();refreshRecorder()},'change');
+bind('backing',e=>{
+ backing=e.target.value;e.target.blur();
+ for(const t of tracks){
+   if(!t.layer||backing==='studio')continue;
+   for(const [param,val] of [[t.layer.gain,1],[t.pan.pan,(t.balance||0)/100],[t.filter.frequency,13500]]){
+     param.cancelScheduledValues(ctx.currentTime);smooth(param,val,.12);
+   }
+ }
+ mix();renderTracks();refreshRecorder();
+ if(backing!=='studio')toast('Practice mode · Studio effects paused. Guide audio stays out of exports.');
+},'change');
+
+// Read only the selected input. Never treat program changes, release messages,
+// clock, or our own expression sends as a press. A learning press cannot record.
+let footPort=null,footMap=null,learning=false,lastPress=-Infinity;
+function pedalStatus(text){if($('midiStatus'))$('midiStatus').textContent=text}
+function disconnectFoot(){
+ learning=false;footMap=null;
+ if(footPort){footPort.onmidimessage=null;footPort.onstatechange=null;footPort.close().catch(()=>{});footPort=null}
+ refreshRecorder();
+}
+function footMessage({data,timeStamp}){
+ const hit=decodePedal(data);
+ if(!hit)return;
+ if(learning){
+   if(!$('modal').open||!$('midiStatus')){learning=false;return}
+   learning=false;footMap=hit.id;lastPress=timeStamp;
+   pedalStatus('Learned '+hit.label+'. Close this panel and press again to record.');
+   refreshRecorder();return;
+ }
+ if(hit.id!==footMap||timeStamp-lastPress<350)return;
+ lastPress=timeStamp;
+ if($('modal').open||document.hidden||fixed||pendingRecord)return;
+ if(!liveStream){toast('Connect your guitar input first.');return}
+ capture().catch(fail);
+}
+async function listenPedal(){
+ const port=midiAccess.inputs.get($('pedalPort').value);
+ if(!port)throw Error('Choose a connected MIDI input.');
+ disconnectFoot();
+ await port.open();
+ if(!$('midiStatus')||!$('modal').open){await port.close();return}
+ footPort=port;learning=true;footPort.onmidimessage=footMessage;
+ footPort.onstatechange=()=>{if(port.state==='disconnected'){disconnectFoot();toast('Footswitch disconnected')}};
+ pedalStatus('Listening on '+port.name+'. Press a momentary switch once. If nothing appears, check whether the switch sends MIDI to this input.');
+}
+function footPanel(){
+ panel('Record by foot','<div id="pedalInfo"><p>Assign a spare switch to send a momentary MIDI CC, for example CC 80 with 127 on press and 0 on release. Select the input that receives it. A normal effect switch may send nothing.</p><div class="line"><button class="outline" id="findPorts">Find MIDI inputs</button><button class="outline" id="forget">Disconnect footswitch</button></div><div id="portList"></div><p role="status" id="midiStatus"></p><p>Learning uses one press without recording. Once connected, close the panel and keep Aftertone visible. In a fixed take, extra presses are ignored. In Free, press again to finish. The binding lasts only in this tab.</p></div>');
+ pedalStatus(footMap?'Bound to '+footPort.name+' · '+footMap: 'You can always use R without MIDI.');
+ bind('forget',()=>{disconnectFoot();pedalStatus('Footswitch disconnected.')});
+ bind('findPorts',async()=>{
+   if(!navigator.requestMIDIAccess)throw Error('Use Chrome with MIDI access enabled.');
+   midiAccess=await navigator.requestMIDIAccess();
+   const ports=[...midiAccess.inputs.values()].filter(p=>p.state==='connected');
+   if(!$('portList'))return;
+   if(!ports.length){pedalStatus('No MIDI inputs found. Connect a MIDI device and try again.');return}
+   $('portList').innerHTML='<select id="pedalPort" aria-label="Footswitch MIDI input"></select><div class="line"><button id="learn" class="solid">Learn footswitch</button></div>';
+   for(const port of ports)$('pedalPort').add(new Option(port.name,port.id));
+   const tmp=ports.find(p=>/tone master pro control/i.test(p.name));if(tmp)$('pedalPort').value=tmp.id;
+   bind('learn',listenPedal);
+ });
+}
+$('modal').addEventListener('close',()=>{if(learning)disconnectFoot()});
+bind('pedal',footPanel);
+bind('fullMix',()=>{$('backing').value='studio';$('backing').dispatchEvent(new Event('change'))});
+if(new URLSearchParams(location.search).get('practice')==='silver'){
+ backing='rhythm';renderTracks();
+}
+refreshRecorder();

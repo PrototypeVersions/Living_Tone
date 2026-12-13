@@ -12,7 +12,7 @@ async function init(){
  if(!window.AudioContext)throw Error('Open in a recent version of Chrome for Web Audio.');
  if(!ctx){
    ctx=new AudioContext({latencyHint:'interactive'});
-   master=gain(ctx.destination,0);
+   master=gain(ctx.destination,0);setupGuides();
    const limiter=ctx.createDynamicsCompressor();
    limiter.threshold.value=-11;limiter.knee.value=7;limiter.ratio.value=10;limiter.attack.value=.004;limiter.release.value=.24;
    limiter.connect(master);bus=gain(limiter);
@@ -40,11 +40,12 @@ function connect(t){
  t.filter=ctx.createBiquadFilter();t.filter.frequency.value=13000;t.filter.Q.value=.45;t.filter.connect(t.pan);
  t.layer=gain(t.filter);
 }
-function silent(t){return t.mute||(!t.solo&&tracks.some(v=>v.solo))}
+function silent(t){return backingMix(t)}
 function mix(){
  if(!ctx)return;
+ guideLevels();
  smooth(master.gain,muted?0:state.volume/100);
- smooth(wet.gain,state.space/100*1.18);
+ smooth(wet.gain,backing==='studio'?state.space/100*1.18:0);
  smooth(delay.delayTime,45/state.bpm);
  for(const t of tracks){
    connect(t);
@@ -80,14 +81,17 @@ function cutBuffer(t,offset,len,reverse){
  for(let i=0;i<n;i++){a[i]*=i/n;a[a.length-1-i]*=i/n}
  b.copyToChannel(a,0);return b;
 }
-function startClip(t,time,position=0){
+function startClip(t,time,position=0,bridge=null){
  if(t.source){t.source.stop();t.source=null}
  if(!playing)return;
  const s=eventSource(ctx.createBufferSource(),t);
  s.buffer=t.reverse?cutBuffer(t,0,t.buffer.duration,true):t.buffer;
- s.playbackRate.value=t.rate;s.loop=true;s.connect(t.layer);
+ const rate=clipRate(t);
+ if(t.bars)position=gridOffset(t,time-started);
+ s.playbackRate.value=rate;s.loop=true;
+ if(bridge)handoff(bridge,s,time);else s.connect(t.layer);
  t.source=s;t.origin=time-position;
- s.start(time,(position*t.rate)%s.buffer.duration);
+ s.start(time,(position*rate)%s.buffer.duration);
 }
 function echo(t,bar,time,energy,r){
  const choice=t.best[bar%t.best.length],span=Math.min(choice.length,secBar()*(.28+.65*r()));
@@ -102,11 +106,12 @@ function echo(t,bar,time,energy,r){
  source.start(time);
 }
 function schedule(bar,time){
- const {energy,stage}=movement(bar,state.period),m=state.auto?state.motion/100:0;
+ scheduleGuides(bar,time);
+ const {energy,stage}=movement(bar,state.period),m=state.auto&&backing==='studio'?state.motion/100:0;
  const r=randomSeed(bar*9317+9819),e=.56+(energy-.56)*m*1.35;
  const duck=liveStream&&ctx.currentTime-lastLoud<2.5;
  const clips=tracks.slice(4),audible=clips.filter(t=>!silent(t));
- const answer=state.auto&&!duck&&bar%2===1&&audible.length&&r()<state.memory/100;
+ const answer=state.auto&&backing==="studio"&&!duck&&bar%2===1&&audible.length&&r()<state.memory/100;
  const events=score(state.id,bar,e,m,state.root);
  if(answer){
    const t=audible[Math.floor(r()*audible.length)],p=t.best[Math.floor(r()*t.best.length)];
@@ -124,22 +129,23 @@ function schedule(bar,time){
    const breathe=i>=4&&audible.length>1&&!t.solo&&stage!==4;
    const focus=(Math.floor(bar/4)+stage)%Math.max(1,audible.length);
    const blend=breathe&&audible[focus]!==t?Math.max(.03,1-1.42*m):1;
-   const level=(1+(weight-1)*m)*(duck&&i<4?1-.38*m:1)*blend;
+   const level=backing!=='studio'&&i>=4?1:(1+(weight-1)*m)*(duck&&i<4?1-.38*m:1)*blend;
    t.layer.gain.setTargetAtTime(level,time,.45);
    t.filter.frequency.setTargetAtTime(13500-m*(10000-6200*Math.sin(bar*.33+i)),time,.8);
    t.pan.pan.setTargetAtTime((t.balance||0)/100*(1-.35*m)+Math.sin(i*2+bar*.27)*.35*m,time,.8);
  });
- if(state.auto&&audible.length&&r()<state.memory/100*(duck?.22:1)){
+ if(state.auto&&backing==='studio'&&audible.length&&r()<state.memory/100*(duck?.22:1)){
    const t=audible[Math.floor(r()*audible.length)];
    echo(t,bar,time+secBar()*(r()<.5?.25:.5),e,r);
  }
 }
 function tick(){
+ checkLoop();
  if(!playing)return;
  const now=ctx.currentTime,b=secBar(),pos=elapsed()/b;
  if(started+nextBar*b<now-.1)nextBar=Math.ceil(pos);
  while(started+nextBar*b<now+.65){schedule(nextBar,Math.max(now+.001,started+nextBar*b));nextBar++}
- if(follow&&midiOut&&state.auto){
+ if(follow&&midiOut&&state.auto&&backing==='studio'){
    const v=Math.round(19+51*movement(pos,state.period).energy+8*Math.sin(pos*1.4));
    if(v!==automated){automated=v;sendCC(3,v)}
  }
@@ -147,7 +153,9 @@ function tick(){
 async function play(){
  await init();
  if(playing)return;
- const begin=ctx.currentTime+.07;
+ startTransport(ctx.currentTime+.07);
+}
+function startTransport(begin){
  started=begin-paused;nextBar=Math.ceil(paused/secBar());playing=true;
  if(paused>0&&nextBar*secBar()-paused>.15){
    // Restore the sustained bed and the unsounded notes of this bar on resume.
@@ -160,6 +168,7 @@ async function play(){
  tick();transport();
 }
 function halt(reset=true,finishMix=reset){
+ if(fixed)cancelFixed();
  paused=reset?0:elapsed();playing=false;
  for(const s of active)s.stop();
  for(const t of tracks){
@@ -171,8 +180,8 @@ function halt(reset=true,finishMix=reset){
  if(finishMix&&recordingMix?.state==='recording')recordingMix.stop();
  transport();
 }
-function addClip(a,sr,name,opts={}){
- if(tracks.length>=(take?15:16))throw Error('Remove an audio layer to make room.');
+function addClip(a,sr,name,opts={},bridge=null){
+ if(tracks.length>=((take||fixed)?15:16))throw Error('Remove an audio layer to make room.');
  if(a.length<.12*sr)throw Error('Play for a little longer.');
  if(a.length>sr*60*16)throw Error('Choose an audio file shorter than 16 minutes.');
  const measured=stats(a);
@@ -182,7 +191,7 @@ function addClip(a,sr,name,opts={}){
  for(let i=0;i<edge;i++){pcm[i]*=i/edge;pcm[a.length-1-i]*=i/edge}
  const t={name,buffer,rate:1,volume:78,boost:0,balance:0,...opts,...measured,best:phrases(a,sr,secBar())};
  tracks.push(t);connect(t);mix();
- if(playing)startClip(t,ctx.currentTime+.035);
+ if(playing)startClip(t,ctx.currentTime+.035,0,bridge);
  renderTracks();return t;
 }
 // Keep only a rolling history while armed. Never patch input to the speakers.
@@ -193,7 +202,7 @@ async function arm(deviceId){
  try{
    if(!worklet){
      const code="class Capture extends AudioWorkletProcessor {constructor(){super();this.b=new Float32Array(2048);this.i=0} process(inputs){const a=inputs[0][0];if(a)for(const v of a){this.b[this.i++]=v;if(this.i===2048){this.port.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(2048);this.i=0}}return true}}registerProcessor('capture',Capture)";
-     const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+     const url=URL.createObjectURL(new Blob([code,';(',registerLoopCapture.toString(),')()'],{type:'text/javascript'}));
      try{await ctx.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
      worklet=new AudioWorkletNode(ctx,'capture',{numberOfOutputs:0});
      worklet.port.onmessage=({data})=>{
@@ -212,6 +221,7 @@ async function arm(deviceId){
  }catch(err){stream.getTracks().forEach(t=>t.stop());throw err}
 }
 function disarm(){
+ if(fixed)cancelFixed("Input lost. Take cancelled.");
  if(take)finishTake();
  inputNode?.disconnect();liveStream?.getTracks().forEach(t=>t.stop());liveStream=null;
  level=historySize=0;historyPCM=[];inputUI();
@@ -222,9 +232,16 @@ function finishTake(){
  try{const t=addClip(samples,ctx.sampleRate,'Guitar '+(tracks.length-3));if(!playing)play().catch(fail);if(t.buffer.duration>secBar()*3)layerPanel(t)}catch(err){fail(err)}
 }
 async function capture(){
+ if(pendingRecord)return;
+ if(fixed){
+   const stop=fixed.fromStop&&ctx.currentTime<fixed.start;
+   cancelFixed();if(stop)halt(true,false);
+   return;
+ }
  if(take){finishTake();return}
  if(!liveStream)return inputs(true);
  if(tracks.length>=16)throw Error('Remove an audio layer first.');
+ if(loopBars)return startFixed();
  take=[];takeSize=0;inputUI();
 }
 async function recordMix(){

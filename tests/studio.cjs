@@ -22,9 +22,12 @@ class AudioContext{
  }
 }
 for(const name of 'Gain Analyser Convolver DynamicsCompressor Delay Oscillator BiquadFilter StereoPanner MediaStreamDestination BufferSource'.split(' '))AudioContext.prototype['create'+name]=()=>new Node();
-const env={assert,AudioContext,window:{AudioContext},Worker:class{},Blob,URL,TextEncoder,TextDecoder,console,
- confirm:()=>true,transport(){},renderTracks(){},renderScene(){},toast(){},bind(){},inputUI(){},$:()=>({close(){}})};
-const code=['music.js','audio.js','panels.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
+class AudioWorkletNode extends Node{
+ constructor(ctx,type,opts){super();this.params=opts.processorOptions;this.port={postMessage(){}}}
+}
+const env={assert,AudioWorkletNode,setTimeout(fn){env.clean=fn},AudioContext,window:{AudioContext},Worker:class{},Blob,URL,TextEncoder,TextDecoder,console,
+ confirm:()=>true,transport(){},renderTracks(){},renderScene(){},refreshRecorder(){},toast(){},bind(){},inputUI(){},$:()=>({close(){}})};
+const code=['music.js','loops.js','audio.js','panels.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
 vm.runInNewContext(code+`
 (async()=>{
  tracks=voices.map(name=>({name,volume:78}));
@@ -42,5 +45,20 @@ vm.runInNewContext(code+`
  assert.deepEqual(tracks[4].buffer.getChannelData(0),backup);
  await assert.rejects(restore(project.slice(0,project.size-1)));
  await play();halt();assert.equal(elapsed(),0);
+ liveStream=true;inputNode=ctx.createGain();backing='rhythm';
+ await capture();assert.equal(fixed.bars,8);assert.equal(fixed.clicks.length,4);
+ assert.equal(fixed.index,0);assert.equal(started,fixed.start);
+ ctx.currentTime=fixed.end+.004;
+ const samples=Float32Array.from({length:fixed.frames},(_,i)=>Math.cos(i*.01)*.13);
+ finishFixed(fixed,{samples});assert(!fixed);assert.equal(tracks[5].bars,8);
+ assert.equal((await guitarWav(tracks[5].buffer).arrayBuffer()).byteLength,44+samples.length*2);
+ ctx.currentTime+=.8;await capture();assert.equal(fixed.index,10);
+ const position=fixed.index;
+ ctx.currentTime=fixed.end+.05;finishFixed(fixed,{samples});
+ assert.equal(tracks[6].anchor,position);halt();
+ const saved=packSession();backing='studio';await restore(saved);
+ assert.equal(tracks[6].anchor,position);assert.equal(backing,'rhythm');
+ await capture();await capture();assert(!playing&&!fixed);
+ console.log('Fixed loop, anchor, second take, WAV, count-in and cancellation passed');
  console.log('Mock transport, take, project round-trip and corrupted project checks passed');
 })()`,env).catch(e=>{console.error(e);process.exitCode=1});

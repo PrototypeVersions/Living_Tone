@@ -4,11 +4,25 @@
 
 Aftertone is a guitar instrument for Chrome. Play into it, leave a little space, and listen for another voice picking up the rhythm of your phrase. All audio and preset processing happens in the tab. There are no external scripts, cloud uploads or account requirements.
 
+## Hands-free recording
+
+[Start Silver Tide with bass and drums](https://prototypeversions.github.io/Living_Tone/?practice=silver) · [Check the recorder without hardware](https://prototypeversions.github.io/Living_Tone/tests/recording.html)
+
+1. Use headphones. Connect your guitar input, check the meter, and choose **8 bars**. Leave playback stopped for a fresh start on Dm.
+2. Press **R** or **Record guitar** once. Count four clicks and play on the next beat. A fixed take stops and loops automatically. Another press of R cancels an unfinished fixed take. In Free mode press R to start and finish.
+3. Hold Dm, B♭, F and C for eight beats each. The bass changes with the chords. Two short drum taps cue a change. On the chord diagram, the top line is high e. Hold all marked positions and pick the white dot. Finger numbers run from index (1) to pinky (4). An open circle is an open string.
+4. Choose Melody or Swell for the other two 8-bar Silver Tide cues in D minor. On those diagrams the white dot shows the fret number. Stop playback first to begin on the first chord again. When already playing, recording starts at the next bar with room for a full count-in and remembers that position.
+5. Choose **Original WAV** in a layer’s three-dot menu for mono audio of that take before fader, tape speed, reverse or studio processing. The recording includes any effects already present at the guitar input. Keep the USB return out of the input. Bass & drums and Click only are monitor guides, excluded from Record mix too. Practice modes mute the studio synths, space and automated movement. Return to Full studio to bring them back.
+
+The processor captures a fixed number of frames on the audio thread. Fixed loops share the backing clock, including after pause and project restore. Tempo changes alter their speed and pitch. No automatic hardware latency calibration is applied. Free takes and imported clips keep their own duration.
+
+**Optional foot control.** A dedicated momentary switch must send a MIDI CC or note to an input visible in Chrome. Try CC 80, value 127 on press and 0 on release. In Footswitch select Find MIDI inputs, choose the port, click Learn footswitch and press once. Verify the learned message, close the panel and press again. A learned footswitch cannot interrupt a timed take. It works only with the tab visible, a connected audio input and no dialog open. For safety the listener ignores bank select, the app’s output CCs, channel mode, program changes and releases. No MIDI is transmitted by learning. A TMP hardware assignment and USB transmission have not been verified on the owner’s unit.
+
 ## First session
 
 1. Use headphones. Press **Play** in **Silver Tide**. Open **Play guide** and try a few white root notes against the changing chords. Tap any note for a reference pitch.
 2. Choose **Connect input**. Grant microphone access and select the Tone Master Pro USB input. If Chrome hides names at first, reopen **Input on** after granting access. Check the meter with the backing playing and your strings muted. If it still responds, check the USB return routing before recording. Monitor on the hardware.
-3. Play sparse notes on the top three strings. Try **Keep last 15s**. Use **Record guitar** or **R** for a deliberate take. Stop the take with the same control. Tracks loop freely. For a long take, use the three dots and **Keep phrase** to cut a bar-length or two-bar fragment and mute the full take.
+3. Play sparse notes on the top three strings. Try **Keep last 15s**. Choose **Free** for a deliberate take of arbitrary length. Press **Record guitar** or **R** to start and press again to finish. For a long take, use the three dots and **Keep phrase** to cut a bar-length or two-bar fragment and mute the full take.
 4. Add a contrasting second take. Try a reverse swell at half speed. Leave **Conductor** on with Movement near 75, Space near 60 and Memory near 80. Try 20 bars first. For a longer performance select **One hour** from the bar menu after choosing your tempo. At a fixed tempo the arc lasts an hour, then the next cycle starts. Leave Chrome active and the Mac awake.
 5. **Sessions → Save project** downloads an editable .aftertone file. Reopen it in Sessions. For a listening copy, use **Record mix** and **Finish mix**. The browser records its own output, including played loops. The direct guitar monitor is outside that mix. Save before closing the tab.
 
@@ -18,7 +32,7 @@ Aftertone is a guitar instrument for Chrome. Play into it, leave a little space,
 - The five chapters are Arrival, Bloom, Undertow, Dissolve and Return. The conductor varies dynamics, density, stereo position and filtering. It shifts the foreground between multiple takes, then reunites them. Input activity makes room in the backing.
 - Memory ranks up to eight non-overlapping or lightly overlapping passages using energy, attack contrast and quiet boundaries. It plays fragments in reverse or at octave speeds with tapered envelopes. It also maps accents and relative brightness into a new chord-based response. Listen for inverted contours in Undertow and backwards rhythms in Return. This is a musical interpretation, not pitch transcription. It does not infer the key or tempo of a recording.
 - Turn off Conductor to keep the mix steady and stop new memory events. The score still plays. Mute the four synth layers to hear your recordings alone. Press Escape to exit focus mode.
-- Capture uses the first input channel, no software monitoring and a 15-second rolling memory while connected. Disconnect to release the input. A single take ends at 15 minutes. Imports are mixed down to mono. Up to 12 audio layers fit alongside the four generated parts. Long recordings, reversing and saving use additional RAM. A project contains float PCM and mix settings, without hardware or private ZIP data.
+- Capture uses the first input channel, no software monitoring and a 15-second rolling memory while connected. Disconnect to release the input. Free takes end at 15 minutes. Imports are mixed down to mono. Up to 12 audio layers fit alongside the four generated parts. Long recordings, reversing and saving use additional RAM. A project contains float PCM and mix settings, without hardware or private ZIP data.
 
 ## Rig
 
@@ -35,6 +49,7 @@ Static HTML, CSS and classic JavaScript. No build step. Serve the root over HTTP
 ```sh
 node tests/check.cjs
 node tests/studio.cjs
+node tests/loops.cjs
 node tests/check.cjs /path/to/thr30ii-presets.zip /path/to/tone-master-pro-presets_v2.zip
 ```
 

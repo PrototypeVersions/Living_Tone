@@ -119,3 +119,44 @@ h2{font-size:18px;gap:6px}.actions{gap:6px}.actions button{padding:9px;font-size
 .wave{grid-column:1/-1;grid-row:2;height:35px}.controls{grid-template-columns:1fr}.bottom{gap:5px}.bottom button{font-size:11px}.bottom svg{width:14px}
 dialog{padding:18px}.meta{font-size:13px}
 }
+.recorder{margin:-5px 0 23px;border:1px solid var(--edge);border-radius:14px;background:var(--panel);padding:14px 18px;position:relative;overflow:hidden}
+.settings,.pulse,#beatDots{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.settings label{color:#bcbcc0;gap:8px}.settings select{color:white;padding:7px 10px;cursor:pointer}
+#pedal{margin-left:auto;padding:8px 12px}
+.pulse{margin-top:12px;gap:12px;font-size:13px;min-height:22px}
+#beatDots{gap:6px}#beatDots i{background:#414146;width:8px;height:8px;border-radius:50%}
+#beatDots .active{background:white;box-shadow:0 0 7px #ffffff60}
+#harmony{font-weight:560}#recHint{color:#b4b4ba;margin-left:auto;font-size:12px}
+#takeLine{position:absolute;bottom:0;left:0;width:100%;height:3px}
+#takeLine div{height:100%;background:#eee;width:0}
+#perform{position:absolute;inset:5% 4% 30%;display:flex;justify-content:space-between;align-items:center;gap:15px}
+#nowNote{font:clamp(38px,4.3vw,64px)/1 Georgia,serif;margin:14px 0}
+#nextNote{font-size:16px;color:#ddd}
+#strings{width:min(50%,500px);border-radius:14px;background:#0d0d10ed;padding:4px 14px}
+#strings svg{width:100%;height:clamp(163px,13.5vw,195px);display:block}
+.tracking .intro,.tracking .corner{display:none}
+.tracking .hero:after{background:#09090ab8}
+body.focus .recorder{display:none}
+#pedalInfo{overflow-wrap:anywhere}#pedalInfo select{width:100%}
+#backing option{color:white}
+@media(min-width:1170px){
+ .recorder{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .pulse{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:0;margin:0}
+ #recHint{grid-column:1/-1;margin-left:0}
+}
+@media(max-width:850px){.settings{gap:8px}.settings label{font-size:12px}.recorder{padding:12px}#pedal{margin-left:0}#recHint{margin:0}.pulse{gap:8px}}
+@media(max-width:650px){
+ .settings{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+ .settings label{flex-direction:column;align-items:stretch;gap:3px}
+ .settings select{width:100%;padding:7px 4px}
+ #pedal{align-self:end;padding:8px 3px;font-size:12px}
+ #recHint{width:100%}.tracking .hero{height:372px}
+ #perform{display:block;inset:6% 5% 25%}#nowNote{font-size:32px;display:inline-block;margin:10px 8px 10px 0}
+ #nextNote{display:inline;font-size:13px}#strings{width:100%;padding:0 4px}#strings svg{height:156px}
+ .tracking .transport{bottom:6%}.pulse{font-size:12px}
+}
+
+#practiceChords{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:18px 0}
+#practiceChords span{text-align:center;padding:8px 0;background:#262628;color:#bababe;border-radius:7px;font-size:16px}
+#practiceChords .lit{background:#fafafa;color:#111}
+#fullMix{width:100%}

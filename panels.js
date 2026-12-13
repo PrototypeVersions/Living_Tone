@@ -22,14 +22,14 @@ function periodPanel(){
  choices('Length of one arc',values.map(n=>[n===hour?'One hour':n+' bars',timeText(n*secBar()+.001),state.period===n]),i=>{state.period=values[i];$('period').innerHTML=state.period+' bars '+icon('down')});
 }
 function tuning(){
- panel('Key & tempo','<p>Changing the backing restarts playback. Guitar takes keep their original pitch and duration.</p><div class="line"><select aria-label="Key" id="tonic">'+notes.map((n,i)=>'<option value="'+i+'" '+(state.root===i?'selected':'')+'>'+n+' minor</option>').join('')+'</select><label><input id="speed" type="number" min="45" max="160" value="'+state.bpm+'"> BPM</label><button class="solid" id="apply">Apply</button></div>');
+ panel('Key & tempo','<p>Changing the backing restarts playback. Fixed loops follow tempo like tape, changing pitch. Free takes retain their original duration.</p><div class="line"><select aria-label="Key" id="tonic">'+notes.map((n,i)=>'<option value="'+i+'" '+(state.root===i?'selected':'')+'>'+n+' minor</option>').join('')+'</select><label><input id="speed" type="number" min="45" max="160" value="'+state.bpm+'"> BPM</label><button class="solid" id="apply">Apply</button></div>');
  bind('apply',()=>{const bpm=Number($('speed').value),root=Number($('tonic').value);if(!Number.isInteger(bpm)||bpm<45||bpm>160)throw Error('Use 45–160 BPM');closePanel();return change(state.id,root,bpm)});
 }
 function help(){
- panel('Playing Aftertone','<p><b>1 · Listen.</b> Press Play or Space. Choose a different soundscape by its title. Play guide shows you where to start on the neck.</p><p><b>2 · Add a phrase.</b> Use headphones. Select your guitar input, check its meter and press R to start or finish a take. The input stays armed until you disconnect it. Keep last 15s rescues a phrase you just played. Import accepts audio files.</p><p><b>3 · Let go.</b> Leave the Conductor on and keep your Mac awake. Movement changes the blend, tone and stereo position. Space adds reverb and delay. Memory brings back fragments at different speeds and directions. It also listens for accents and brightness changes in your recordings, then answers that contour with new notes from the current chord. The meter above the sliders shows which of five chapters is playing. Choose a longer arc for a slow build.</p><p><b>4 · Keep the result.</b> Record mix captures browser playback, including looped takes. Finish mix downloads it. Save an editable project in Sessions before closing this tab. Your files stay on this device.</p><p>M mutes a layer. S solos it. The three dots open the layer editor. Stop resets the clock. Reverb tails fade naturally.</p>');
+ panel('Playing Aftertone','<p><b>1 · Listen.</b> Press Play or Space. Choose a different soundscape by its title. Play guide shows you where to start on the neck.</p><p><b>2 · Add a phrase.</b> Use headphones. Select your guitar input, check its meter, choose a length and press R once. Four clicks lead into a fixed take. Press R again only to cancel. In Free mode press R to start and finish. Bass &amp; drums and Click only play in your headphones and stay out of both the guitar take and the mix export. The input stays armed until you disconnect it. Keep last 15s rescues a phrase you just played. Import accepts audio files.</p><p><b>3 · Let go.</b> Leave the Conductor on and keep your Mac awake. Movement changes the blend, tone and stereo position. Space adds reverb and delay. Memory brings back fragments at different speeds and directions. It also listens for accents and brightness changes in your recordings, then answers that contour with new notes from the current chord. The meter above the sliders shows which of five chapters is playing. Choose a longer arc for a slow build.</p><p><b>4 · Keep the result.</b> Record mix captures browser playback, including looped takes. Finish mix downloads it. Save an editable project in Sessions before closing this tab. Your files stay on this device.</p><p>M mutes a layer. S solos it. The three dots open the layer editor. Stop resets the clock. Reverb tails fade naturally.</p>');
 }
 async function inputs(start=false){
- if(take)throw Error('Finish your current take first.');
+ if(fixed||take)throw Error('Finish your current take first.');
  const wasConnected=!!liveStream;
  const devices=(await navigator.mediaDevices?.enumerateDevices()||[]).filter(d=>d.kind==='audioinput');
  panel('Guitar input','<p>Use headphones and choose your guitar’s USB input. Capture uses channel 1, with no software monitoring. Check that the meter moves only when you play.</p><div class="line"><select aria-label="Audio device" id="device"><option value="">System default</option>'+devices.filter(d=>d.deviceId).map((d,i)=>'<option value="'+esc(d.deviceId)+'">'+esc(d.label||'Input '+(i+1))+'</option>').join('')+'</select></div><p>Chrome may hide device names until permission is granted. Once connected, Aftertone keeps a rolling 15 seconds in memory. Disconnect to clear it.</p><div class="line">'+(liveStream?'<button class="outline" id="off">Disconnect</button>':'')+'<button id="arm" class="solid">Connect'+(start?' & record':'')+'</button></div>');
@@ -45,9 +45,10 @@ async function inputs(start=false){
 }
 function layerPanel(t){
  const b=t.buffer;
- panel(t.name,'<div class="controls" id="edit"></div>'+(b?'<p>'+timeText(b.duration)+' · '+(20*Math.log10(t.rms)).toFixed(1)+' dB RMS · '+(20*Math.log10(t.peak)).toFixed(1)+' dB peak · '+(20*Math.log10(t.match)).toFixed(1)+' dB automatic trim</p><div class="line"><button class="outline" id="reverse">'+(t.reverse?'Play forward':'Reverse')+'</button><select id="rate" aria-label="Tape speed">'+[.5,1,2].map(v=>'<option '+(v===t.rate?'selected':'')+' value="'+v+'">'+v+'× speed</option>').join('')+'</select><button class="outline" id="remove">Remove</button></div><p>Extract a phrase as a new layer. Suggestions favor changing dynamics and quiet edges. The full take will be muted.</p><div class="line"><select id="phrase" aria-label="Phrase">'+t.best.map((p,i)=>'<option value="'+i+'">'+(i===0?'Top pick · ':'')+timeText(p.start)+' – '+timeText(p.start+p.length)+'</option>').join('')+'</select><button class="solid" id="cut">Keep phrase</button></div>':'<p>Conductor movement animates the stereo position around your pan setting.</p>'));
+ panel(t.name,'<div class="controls" id="edit"></div>'+(b?'<p>'+timeText(b.duration)+' · '+(20*Math.log10(t.rms)).toFixed(1)+' dB RMS · '+(20*Math.log10(t.peak)).toFixed(1)+' dB peak · '+(20*Math.log10(t.match)).toFixed(1)+' dB automatic trim</p><div class="line"><button class="outline" id="reverse">'+(t.reverse?'Play forward':'Reverse')+'</button><select id="rate" aria-label="Tape speed">'+[.5,1,2].map(v=>'<option '+(v===t.rate?'selected':'')+' value="'+v+'">'+v+'× speed</option>').join('')+'</select><button class="outline" id="wav">Original WAV</button><button class="outline" id="remove">Remove</button></div><p>Extract a phrase as a new layer. Suggestions favor changing dynamics and quiet edges. The full take will be muted.</p><div class="line"><select id="phrase" aria-label="Phrase">'+t.best.map((p,i)=>'<option value="'+i+'">'+(i===0?'Top pick · ':'')+timeText(p.start)+' – '+timeText(p.start+p.length)+'</option>').join('')+'</select><button class="solid" id="cut">Keep phrase</button></div>':'<p>Conductor movement animates the stereo position around your pan setting.</p>'));
  $('edit').append(control('pan','Pan',t.balance||0,v=>{t.balance=v;if(t.pan)smooth(t.pan.pan,v/100)},-100,100,''),control('boost','Gain',t.boost||0,v=>{t.boost=v;mix()},-18,18,' dB'));
  if(!b)return;
+ bind('wav',()=>saveFile('Aftertone-take-'+Date.now()+'.wav',guitarWav(b)));
  function restart(){if(playing)startClip(t,ctx.currentTime+.025);renderTracks()}
  bind('reverse',()=>{t.reverse=!t.reverse;restart();layerPanel(t)});
  bind('rate',()=>{t.rate=+$('rate').value;restart()},'change');
@@ -79,15 +80,15 @@ async function preview(midi){
 }
 // Length-prefixed JSON followed by mono, native float PCM for each take.
 function packSession(){
- const data=tracks.map(t=>({name:t.name,volume:t.volume,mute:!!t.mute,solo:!!t.solo,boost:t.boost||0,balance:t.balance||0,rate:t.rate||1,reverse:!!t.reverse,length:t.buffer?.length||0,sr:t.buffer?.sampleRate||0}));
- const meta=new TextEncoder().encode(JSON.stringify({version:1,state,data}));
+ const data=tracks.map(t=>({name:t.name,volume:t.volume,mute:!!t.mute,solo:!!t.solo,boost:t.boost||0,balance:t.balance||0,rate:t.rate||1,reverse:!!t.reverse,bars:t.bars||0,anchor:t.anchor||0,length:t.buffer?.length||0,sr:t.buffer?.sampleRate||0}));
+ const meta=new TextEncoder().encode(JSON.stringify({version:1,state,data,loopBars,backing,takeGuide}));
  const size=new DataView(new ArrayBuffer(4));size.setUint32(0,meta.length,true);
  return new Blob([size,meta,...tracks.slice(4).map(t=>t.buffer.getChannelData(0))],{type:'application/octet-stream'});
 }
 function valid(n,l,h){if(!Number.isFinite(n)||n<l||n>h)throw Error('Invalid project value');return n}
 async function restore(f){
  const len=new DataView(await f.slice(0,4).arrayBuffer()).getUint32(0,true);valid(len,1,65536);
- const {version,state:s,data}=JSON.parse(await f.slice(4,len+4).text());
+ const {version,state:s,data,loopBars:bars,backing:mode,takeGuide:guideMode}=JSON.parse(await f.slice(4,len+4).text());
  if(version!==1||!Array.isArray(data)||data.length<4||data.length>16||typeof s.auto!=='boolean')throw Error('Not an Aftertone project');
  for(const [key,lo,hi] of [['id',0,4],['root',0,11],['bpm',45,160],['period',20,2400],['volume',0,100],['motion',0,100],['space',0,100],['memory',0,100]])
    if(!Number.isInteger(valid(s[key],lo,hi)))throw Error('Invalid project');
@@ -97,6 +98,10 @@ async function restore(f){
    if(i>=4){
      const sr=valid(item.sr,8000,96000),n=valid(item.length,.12*sr,sr*960);
      if(!Number.isInteger(n)||cursor+n*4>f.size)throw Error('Recording is incomplete');
+     if(item.bars){
+       if(!loopLengths.includes(item.bars)||!Number.isInteger(item.anchor)||item.anchor<0||item.anchor>=item.bars*2||![.5,1,2].includes(t.rate)||n<sr*item.bars*1.49||n>sr*item.bars*5.34)throw Error('Invalid timed loop');
+       t.bars=item.bars;t.anchor=item.anchor;
+     }
      const a=new Float32Array(await f.slice(cursor,cursor+n*4).arrayBuffer());cursor+=n*4;
      const m=stats(a);valid(m.peak,.00005,100);valid(m.rms,0,100);
      t.buffer=ctx.createBuffer(1,n,sr);t.buffer.copyToChannel(a,0);Object.assign(t,m,{best:phrases(a,sr,240/s.bpm)});
@@ -104,14 +109,18 @@ async function restore(f){
    imported.push(t);
  }
  if(cursor!==f.size)throw Error('Invalid project length');
+ if(fixed||take)throw Error('Finish recording before replacing this session.');
  if(!confirm('Replace the current session with this saved project?'))return;
  halt();follow=false;tracks.forEach(t=>t.fader?.disconnect());tracks=imported;
- for(const key of Object.keys(state))state[key]=s[key];mix();renderScene();closePanel();toast('Project restored');
+ loopBars=loopLengths.includes(bars)?bars:8;
+ backing=['studio','rhythm','click','quiet'].includes(mode)?mode:'studio';
+ takeGuide=['chords','melody','swell'].includes(guideMode)?guideMode:'chords';
+ for(const key of Object.keys(state))state[key]=s[key];mix();renderScene();refreshRecorder();closePanel();toast('Project restored');
 }
 function sessions(){
- panel('Sessions','<p>Save the soundscape, mix settings and original recordings in a portable project. Playback starts from the beginning when reopened. Your rig files and connections stay separate.</p><div class="line"><button id="save" class="solid">Save project</button><button id="load" class="outline">Open project</button><input id="file" hidden type="file" accept=".aftertone"></div><p>For a listening copy, use Record mix in the studio. Finish recording before you close the tab.</p>');
- bind('save',()=>{if(take)throw Error('Finish your take first');saveFile('Aftertone-'+worlds[state.id].name.replaceAll(' ','-')+'-'+Date.now()+'.aftertone',packSession())});
- bind('load',()=>{if(take)throw Error('Finish your take first');$('file').click()});
+ panel('Sessions','<p>Save the soundscape, mix settings and original recordings in a portable project. Playback starts from the beginning when reopened. Your rig files and connections stay separate.</p><div class="line"><button id="save" class="solid">Save project</button><button id="load" class="outline">Open project</button><input id="file" hidden type="file" accept=".aftertone"></div><p>For guitar alone, open the three dots on any recorded layer and choose Original WAV. Record mix captures studio playback without practice guides. Finish recording before you close the tab.</p>');
+ bind('save',()=>{if(fixed||take)throw Error('Finish your take first');saveFile('Aftertone-'+worlds[state.id].name.replaceAll(' ','-')+'-'+Date.now()+'.aftertone',packSession())});
+ bind('load',()=>{if(fixed||take)throw Error('Finish your take first');$('file').click()});
  bind('file',async e=>{const f=e.target.files[0];if(f){e.target.value='';await init();await restore(f)}},'change');
 }
 const packs={},fxCC=[21,22,23,24,26,27,28,29],switchState={},sent={};

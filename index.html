@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0b0c">
 <title>Aftertone · Guitar studio</title>
-<link rel="stylesheet" href="studio.css?v=525a3f1c45">
+<link rel="stylesheet" href="studio.css?v=c31b86b174">
 </head>
 <body>
 <header><div class="wrap top">
@@ -21,9 +21,23 @@
   <button id="choose" aria-label="Choose soundscape"><h1 id="title">Silver Tide</h1><span data-icon="down"></span></button>
   <div class="meta"><button id="key"></button><i></i><button id="tempo"></button><i></i><span>4/4</span></div>
  </div>
+ <div id="perform" hidden>
+  <div><div class="eyebrow" id="recordState"></div><div id="nowNote"></div><div id="nextNote"></div></div>
+  <div id="strings"></div>
+ </div>
  <div class="corner"><button id="prev" class="icon" aria-label="Previous soundscape" data-icon="left"></button><button id="next" class="icon" aria-label="Next soundscape" data-icon="right"></button></div>
  <div class="transport"><button id="play" data-icon="play" aria-label="Play"></button><button id="stop" aria-label="Stop" data-icon="stop"></button><time id="clock">00:00</time>
  <div class="master"><button class="icon" data-icon="volume" aria-label="Mute output" id="mute"></button><input aria-label="Master volume" type="range" id="volume" value="68"><button class="icon" id="focus" data-icon="expand" aria-label="Focus mode"></button></div></div>
+</section>
+<section class="recorder" aria-label="Loop recorder">
+  <div class="settings">
+    <label>Backing <select id="backing"><option value="studio">Full studio</option><option value="rhythm">Bass &amp; drums</option><option value="click">Click only</option><option value="quiet">No backing</option></select></label>
+    <label>Take <select id="duration"><option value="2">2 bars</option><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option><option value="0">Free</option></select></label>
+    <label id="guideLabel">Cue <select id="cueStyle"><option value="chords">Chords</option><option value="melody">Melody</option><option value="swell">Swell</option></select></label>
+    <button id="pedal" class="outline" data-icon="plug">Footswitch</button>
+  </div>
+  <div class="pulse"><div id="beatDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><strong id="harmony"></strong><span id="recHint"></span></div>
+  <div id="takeLine" hidden><div></div></div>
 </section>
 <div class="desk">
  <section class="tracks">
@@ -35,7 +49,14 @@
   <div class="bottom"><button id="input" data-icon="plug">Connect input</button><meter id="meter" value="0" min="0" max="1" hidden></meter><span id="inputState"></span><button id="recall" hidden data-icon="history">Keep last 15s</button><button id="print" data-icon="disc">Record mix</button></div>
  </section>
  <aside>
-  <div class="flex"><h2><span data-icon="orbit"></span>Conductor</h2><button class="switch" id="auto" role="switch" aria-label="Autonomous conductor" aria-checked="true"></button></div>
+  <div class="flex"><h2><span data-icon="orbit"></span><span id="sideTitle">Conductor</span></h2><button class="switch" id="auto" role="switch" aria-label="Autonomous conductor" aria-checked="true"></button></div>
+  <div id="practiceHelp" hidden>
+   <div id="practiceChords"></div>
+   <p>Each chord lasts eight beats. Follow the bass and listen for the drum pickup before each change.</p>
+   <p>Connect your input and press <b>R</b> once. Fixed takes start after four clicks and loop automatically.</p>
+   <p class="muted">Guides stay out of your take and mix. Use the three dots on a take to download its original WAV.</p>
+   <button id="fullMix" class="outline">Return to full studio</button>
+  </div>
   <div id="chapter"><div class="flex"><span class="eyebrow" id="stage"></span><button id="period"></button></div>
   <canvas id="orbit" width="680" height="144" aria-label="Composition arc"></canvas><div id="ticks"></div></div>
   <div class="controls" id="macros"></div>
@@ -45,5 +66,6 @@
 <dialog id="modal"><div class="flex"><h2 id="heading"></h2><button id="close" class="icon" data-icon="x" aria-label="Close"></button></div><div id="content"></div></dialog>
 <div id="notice" role="status"></div>
 <input hidden type="file" id="files" accept="audio/*" multiple>
-<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=12cf6600ad"></script><script src="landscape.js?v=173aaa2492"></script><script src="audio.js?v=51e4b1d4e4"></script><script src="studio.js?v=81ed9eaa09"></script><script src="panels.js?v=6b84c4ee0f"></script>
+<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=12cf6600ad"></script><script src="landscape.js?v=173aaa2492"></script><script src="loops.js?v=09dde96799"></script><script src="audio.js?v=bd69b86186"></script><script src="studio.js?v=d86e8b2e78"></script><script src="panels.js?v=0a1501318c"></script>
+<script src="recording-ui.js?v=f4f69ac5ab"></script>
 </body></html>

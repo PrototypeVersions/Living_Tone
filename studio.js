@@ -58,8 +58,9 @@ function printUI(on){
  $('print').innerHTML=icon('disc')+(on?'Finish mix':'Record mix');$('print').classList.toggle('live',on);
 }
 function inputUI(){
- $('capture').innerHTML='<b class="dot"></b>'+(take?'Finish take':'Record guitar');
- $('capture').classList.toggle('live',!!take);
+ $('capture').innerHTML='<b class="dot"></b>'+(fixed?'Cancel take':take?'Finish take':'Record guitar');
+ $('capture').classList.toggle('live',!!(take||fixed));
+ refreshRecorder();
  $('input').innerHTML=icon('plug')+(liveStream?'Input on':'Connect input');
  $('meter').hidden=$('recall').hidden=!liveStream;
  $('inputState').textContent=liveStream?sourceName:'';
@@ -81,7 +82,7 @@ function peakShape(t,i){
 function drawWaves(pos){
  tracks.forEach((t,i)=>{
    const c=t.canvas;if(!c)return;
-   const w=c.width,h=c.height,g=c.getContext('2d'),progress=t.buffer?((playing?Math.max(0,ctx.currentTime-t.origin):(t.savedPosition||0))*t.rate/t.buffer.duration)%1:pos%2/2;
+   const w=c.width,h=c.height,g=c.getContext('2d'),progress=t.buffer?((playing?Math.max(0,ctx.currentTime-t.origin):(t.savedPosition||0))*clipRate(t)/t.buffer.duration)%1:pos%2/2;
    g.clearRect(0,0,w,h);
    for(let x=0;x<w;x+=5){
      const y=Math.max(2,t.shape[Math.floor(x/w*360)]*h*.95);
@@ -95,7 +96,7 @@ function renderTracks(){
  $('mixer').replaceChildren();
  tracks.forEach((t,i)=>{
    const row=document.createElement('div');row.className='track';row.classList.toggle('quiet',silent(t));
-   const sub=t.buffer?(t.reverse?'Reverse · ':'')+timeText(t.buffer.duration/t.rate):['Atmosphere','Melody','Bass','Overtones'][i];
+   const sub=t.buffer?(t.reverse?'Rev · ':'')+(t.bars?(t.bars/t.rate)+' bars':timeText(t.buffer.duration/t.rate)):['Atmosphere','Melody','Bass','Overtones'][i];
    row.innerHTML='<div class="badge">'+icon(voiceIcons[i]||'guitar')+'</div><div><strong>'+esc(t.name)+'</strong><small>'+sub+'</small></div><canvas class="wave" width="760" height="98" aria-hidden="true"></canvas><div class="pair"><button aria-label="Mute '+esc(t.name)+'" aria-pressed="'+!!t.mute+'" class="'+(t.mute?'on':'')+'">M</button><button aria-label="Solo '+esc(t.name)+'" aria-pressed="'+!!t.solo+'" class="'+(t.solo?'on':'')+'">S</button></div><input id="v'+i+'" aria-label="'+esc(t.name)+' volume" type="range" max="110"><button aria-label="Edit '+esc(t.name)+'" class="icon">'+icon('more')+'</button>';
    $('mixer').append(row);t.canvas=row.querySelector('canvas');t.shape=peakShape(t,i);
    const buttons=row.querySelectorAll('button');
@@ -148,14 +149,15 @@ let lastDraw=-999;
 function frame(ms){
  requestAnimationFrame(frame);if(ms-lastDraw<60)return;lastDraw=ms;
  const sec=elapsed(),pos=sec/secBar();
- $('clock').textContent=timeText(sec);drawArc(pos);drawWaves(pos);drawDust(sec);
+ $('clock').textContent=timeText(sec);drawArc(pos);drawWaves(pos);drawDust(sec);showCount();
  if(liveStream){$('meter').value=level;$('inputState').textContent=take?timeText(takeSize/ctx.sampleRate):sourceName}
  if($('chords'))[...$('chords').children].forEach((el,i)=>el.classList.toggle('selected',i===Math.floor(pos/2)%worlds[state.id].chords.length));
 }
 async function change(id,root=worlds[id].key,bpm=worlds[id].bpm){
+ if(fixed||take)throw Error('Finish or cancel the current take first.');
  const resume=playing;halt(true,false);
  Object.assign(state,{id,root,bpm});tracks.slice(4).forEach(t=>t.best=phrases(t.buffer.getChannelData(0),t.buffer.sampleRate,secBar()));
- renderScene();if(resume)await play();
+ renderScene();refreshRecorder();if(resume)await play();
 }
 bind('play',()=>playing?halt(false):play());
 bind('stop',()=>halt());
@@ -180,10 +182,12 @@ bind('files',async e=>{
  }
 },'change');
 document.addEventListener('keydown',e=>{
- if($('modal').open||e.repeat||e.target.matches('input,select,textarea'))return;
+ if($('modal').open||e.repeat||e.target.matches('input:not([type=range]),textarea'))return;
+ if(e.code==='KeyR'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();$('capture').click();return}
+ if(e.target.matches('select,input'))return;
  if(e.key==='Escape'&&document.body.classList.contains('focus'))$('focus').click();
  if(e.code==='Space'&&(!e.target.matches('button:focus-visible')||e.target.id==='play')){e.preventDefault();$('play').click()}
- if(e.code==='KeyR'&&!e.metaKey&&!e.ctrlKey)$('capture').click();
+
 });
 const fresh=()=>voices.map((name,i)=>({name,volume:[72,65,69,56][i]}));
 tracks=fresh();renderScene();requestAnimationFrame(frame);

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Aftertone · Recording checks</title>
+<style>body{background:#111;color:#eee;font:16px/1.6 system-ui;max-width:46rem;margin:8vh auto;padding:1em}a{color:white}pre{white-space:pre-wrap}</style>
+<a href="../">Return to Aftertone</a><h1>Recording checks</h1>
+<p>Silent in-memory tests of the audio processor and practice backing. The input is a generated signal. No microphone, speakers, MIDI or file access.</p>
+<pre id="results"></pre>
+<script src="../music.js?v=5d76b566f9"></script><script src="../loops.js?v=09dde96799"></script><script src="../audio.js?v=bd69b86186"></script>
+<script>
+const report=s=>document.querySelector('pre').textContent+=s+'\n';
+const check=(cond,label)=>{if(!cond)throw Error(label);report('Passed · '+label)};
+async function recording(){
+ const sr=44100,p=loopPlan(.004,null,68,8,sr);
+ ctx=new OfflineAudioContext(2,p.first+p.frames+sr,sr);
+ const url=URL.createObjectURL(new Blob(['(',registerLoopCapture.toString(),')()'],{type:'text/javascript'}));
+ try{await ctx.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+ const node=new AudioWorkletNode(ctx,'aftertone-loop',{outputChannelCount:[1],processorOptions:p});
+ const received=new Promise(resolve=>node.port.onmessage=e=>resolve(e.data));
+ const signal=ctx.createBufferSource(),buf=ctx.createBuffer(1,ctx.length,sr),a=buf.getChannelData(0);
+ for(let i=0;i<a.length;i++)a[i]=Math.sin(i*.047)*.15;
+ signal.buffer=buf;signal.connect(node);node.connect(ctx.destination);signal.start();
+ const rendered=await ctx.startRendering();
+ const result=await Promise.race([received,new Promise((_,reject)=>setTimeout(()=>reject(Error('Missing worklet response')),4000))]);
+ if(result.error)throw Error(result.error);
+ check(result.samples.length===p.frames,'8 bars at 68 BPM · '+p.frames+' frames');
+ check(result.samples.every((v,i)=>Math.abs(v-a[i+p.first])<1e-6),'All captured samples match the selected interval');
+ const echo=rendered.getChannelData(0),end=p.first+p.frames;
+ check(echo.subarray(0,end).every(v=>v===0),'No input monitoring before the loop closes');
+ check(echo.subarray(end+512).every((v,i)=>Math.abs(v-a[p.first+512+i])<1e-6),'First repeat plays at the loop boundary');
+}
+async function rhythm(){
+ const sr=24000;state.bpm=68;backing='rhythm';
+ ctx=new OfflineAudioContext(2,Math.ceil(sr*secBar()*9),sr);
+ setupGuides();guideLevels();
+ for(let b=0;b<8;b++)scheduleGuides(b,(b+1)*secBar());
+ for(let i=0;i<4;i++)clickBeat(i*secBar()/4,!i);
+ const result=await ctx.startRendering(),a=result.getChannelData(0);
+ const region=(t,len)=>stats(a.slice(Math.round(t*sr),Math.round((t+len)*sr)));
+ check([0,1,2,3].every(i=>region(i*secBar()/4,.07).peak>.02&&region(i*secBar()/4+.1,.2).peak===0),'Four clicks before the first bar');
+ check(Array.from({length:8},(_,i)=>region((i+1)*secBar(),.25).peak).every(p=>p>.03&&p<1),'All eight bass and drum downbeats are audible and below full scale');
+}
+recording().then(rhythm).then(()=>report('All recording checks passed.')).catch(e=>report('Failed · '+e.message));
+</script></html>
