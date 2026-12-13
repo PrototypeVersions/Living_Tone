@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0b0c">
 <title>Aftertone · Guitar studio</title>
-<link rel="stylesheet" href="studio.css?v=c472a68af1">
+<link rel="stylesheet" href="studio.css?v=d6db3a9daa">
 </head>
 <body>
 <header><div class="wrap top">
@@ -31,7 +31,7 @@
 </section>
 <section class="recorder" aria-label="Loop recorder">
   <div class="settings">
-    <label>Backing <select id="backing"><option value="studio">Full studio</option><option value="rhythm">Bass &amp; drums</option><option value="click">Click only</option><option value="quiet">No backing</option></select></label>
+    <label>Backing <select id="backing"><option value="studio">Full studio</option><option value="rhythm">Bass &amp; drums</option><option value="click">Click only</option><option value="quiet">No backing</option><option value="ascend">Ascend · guitar only</option></select></label>
     <label>Take <select id="duration"><option value="2">2 bars</option><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option><option value="0">Free</option></select></label>
     <label id="guideLabel">Cue <select id="cueStyle"><option value="chords">Chords</option><option value="melody">Melody</option><option value="swell">Swell</option></select></label>
     <button id="pedal" class="outline" data-icon="plug">Footswitch</button>
@@ -58,8 +58,17 @@
    <p class="muted">Guides stay out of your take and mix. Use the three dots on a take to download its original WAV.</p>
    <button id="fullMix" class="outline">Return to full studio</button>
   </div>
+  <div id="ascentPanel" hidden>
+   <div class="pathChoice"><button id="rise" aria-pressed="true">Rise</button><button id="wander" aria-pressed="false">Wander</button></div>
+   <p id="arcInfo"></p>
+  </div>
   <div id="chapter"><div class="flex"><span class="eyebrow" id="stage"></span><button id="period"></button></div>
   <canvas id="orbit" width="680" height="144" aria-label="Composition arc"></canvas><div id="ticks"></div></div>
+  <div id="arcTools" hidden>
+   <div class="flex"><button class="outline" id="holdArc">Hold here</button><button class="outline" id="skipArc">Hear peak</button></div>
+   <div class="controls" id="arcControls"></div>
+   <p id="arcHint"></p>
+  </div>
   <div class="controls" id="macros"></div>
  </aside>
 </div>
@@ -67,6 +76,6 @@
 <dialog id="modal"><div class="flex"><h2 id="heading"></h2><button id="close" class="icon" data-icon="x" aria-label="Close"></button></div><div id="content"></div></dialog>
 <div id="notice" role="status"></div>
 <input hidden type="file" id="files" accept="audio/*" multiple>
-<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=12cf6600ad"></script><script src="landscape.js?v=173aaa2492"></script><script src="loops.js?v=b39b07b33e"></script><script src="audio.js?v=c183c38a7d"></script><script src="studio.js?v=a4df363464"></script><script src="panels.js?v=0a1501318c"></script>
-<script src="recording-ui.js?v=19d38ec533"></script>
+<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=12cf6600ad"></script><script src="landscape.js?v=173aaa2492"></script><script src="loops.js?v=b39b07b33e"></script><script src="audio.js?v=27c55fc986"></script><script src="ascent.js?v=633231440f"></script><script src="studio.js?v=50378e3802"></script><script src="panels.js?v=a9625c1d24"></script>
+<script src="recording-ui.js?v=512a8a10c4"></script>
 </body></html>

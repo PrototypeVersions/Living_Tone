@@ -19,7 +19,7 @@ function choose(){
 }
 function periodPanel(){
  const hour=state.bpm*15,values=[20,80,240,480,hour];
- choices('Length of one arc',values.map(n=>[n===hour?'One hour':n+' bars',timeText(n*secBar()+.001),state.period===n]),i=>{state.period=values[i];$('period').innerHTML=state.period+' bars '+icon('down')});
+ choices('Length of one arc',values.map(n=>[n===hour?'One hour':n+' bars',timeText(n*secBar()+.001),state.period===n]),i=>{if(backing==='ascend')resetArc();state.period=values[i];$('period').innerHTML=state.period+' bars '+icon('down')});
 }
 function tuning(){
  panel('Key & tempo','<p>Changing the backing restarts playback. Fixed loops follow tempo like tape, changing pitch. Free takes retain their original duration.</p><div class="line"><select aria-label="Key" id="tonic">'+notes.map((n,i)=>'<option value="'+i+'" '+(state.root===i?'selected':'')+'>'+n+' minor</option>').join('')+'</select><label><input id="speed" type="number" min="45" max="160" value="'+state.bpm+'"> BPM</label><button class="solid" id="apply">Apply</button></div>');
@@ -81,14 +81,14 @@ async function preview(midi){
 // Length-prefixed JSON followed by mono, native float PCM for each take.
 function packSession(){
  const data=tracks.map(t=>({name:t.name,volume:t.volume,mute:!!t.mute,solo:!!t.solo,boost:t.boost||0,balance:t.balance||0,rate:t.rate||1,reverse:!!t.reverse,bars:t.bars||0,anchor:t.anchor||0,length:t.buffer?.length||0,sr:t.buffer?.sampleRate||0}));
- const meta=new TextEncoder().encode(JSON.stringify({version:1,state,data,loopBars,backing,takeGuide}));
+ const meta=new TextEncoder().encode(JSON.stringify({version:1,state,data,loopBars,backing,takeGuide,ascent}));
  const size=new DataView(new ArrayBuffer(4));size.setUint32(0,meta.length,true);
  return new Blob([size,meta,...tracks.slice(4).map(t=>t.buffer.getChannelData(0))],{type:'application/octet-stream'});
 }
 function valid(n,l,h){if(!Number.isFinite(n)||n<l||n>h)throw Error('Invalid project value');return n}
 async function restore(f){
  const len=new DataView(await f.slice(0,4).arrayBuffer()).getUint32(0,true);valid(len,1,65536);
- const {version,state:s,data,loopBars:bars,backing:mode,takeGuide:guideMode}=JSON.parse(await f.slice(4,len+4).text());
+ const {version,state:s,data,loopBars:bars,backing:mode,takeGuide:guideMode,ascent:settings}=JSON.parse(await f.slice(4,len+4).text());
  if(version!==1||!Array.isArray(data)||data.length<4||data.length>16||typeof s.auto!=='boolean')throw Error('Not an Aftertone project');
  for(const [key,lo,hi] of [['id',0,4],['root',0,11],['bpm',45,160],['period',20,2400],['volume',0,100],['motion',0,100],['space',0,100],['memory',0,100]])
    if(!Number.isInteger(valid(s[key],lo,hi)))throw Error('Invalid project');
@@ -113,7 +113,8 @@ async function restore(f){
  if(!confirm('Replace the current session with this saved project?'))return;
  halt();follow=false;tracks.forEach(t=>t.fader?.disconnect());tracks=imported;
  loopBars=loopLengths.includes(bars)?bars:8;
- backing=['studio','rhythm','click','quiet'].includes(mode)?mode:'studio';
+ backing=['studio','rhythm','click','quiet','ascend'].includes(mode)?mode:'studio';
+ resetAscent(settings);
  takeGuide=['chords','melody','swell'].includes(guideMode)?guideMode:'chords';
  for(const key of Object.keys(state))state[key]=s[key];mix();renderScene();refreshRecorder();closePanel();toast('Project restored');
 }

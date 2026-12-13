@@ -167,3 +167,14 @@ body.focus .recorder{display:none}
 #noteSteps [aria-current]{color:#101012;background:#fafafa;border-color:white}
 @media(min-width:1170px){.recorder:has(#noteSteps:not([hidden])){flex-wrap:wrap;row-gap:0}}
 @media(max-width:650px){#noteSteps{grid-template-columns:repeat(4,minmax(0,1fr))}#noteSteps span{height:30px;font-size:14px}}
+#ascentPanel{margin-top:16px}
+.pathChoice{display:flex;padding:3px;background:#0c0c0d;border-radius:10px;gap:3px}
+.pathChoice button{flex:1;padding:9px;color:var(--dim);font-size:13px}
+.pathChoice button[aria-pressed=true]{background:#35312c;color:#ffe2ae}
+#arcInfo,#arcHint{font-size:13px;color:#bdbdc2;margin:12px 0 0;line-height:1.55}
+#arcTools .flex{margin-bottom:17px;gap:8px}
+#arcTools button{flex:1;font-size:12px;padding:10px 6px}
+#arcHint{font-size:12px}
+#ascentPanel:not([hidden])+#chapter{margin-top:15px}
+#ascentPanel:not([hidden])+#chapter #ticks .lit{background:#f6daab}
+#ascentPanel:not([hidden])+#chapter #stage{color:#f6daab}

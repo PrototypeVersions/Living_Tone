@@ -2,7 +2,7 @@
 const state={id:0,root:2,bpm:68,auto:true,period:80,motion:64,space:58,memory:55,volume:68};
 const voices=['Velvet pad','Glass plucks','Low pulse','Harmonics'];
 const voiceIcons=['waves','pluck','bass','stars'];
-let tracks=[],ctx,master,bus,wet,delay,analyser,clockWorker,playing=false,started=0,paused=0,nextBar=0;
+let tracks=[],ctx,master,bus,limiter,wet,delay,analyser,clockWorker,playing=false,started=0,paused=0,nextBar=0;
 let liveStream,inputNode,worklet,sourceName='',historyPCM=[],historySize=0,take=null,takeSize=0,level=0,lastLoud=-99;
 let recordingMix,mixStream,midiOut,follow=false,automated=-1,muted=false;
 const active=new Set(),secBar=()=>240/state.bpm,elapsed=()=>playing?Math.max(0,ctx.currentTime-started):paused;
@@ -13,7 +13,7 @@ async function init(){
  if(!ctx){
    ctx=new AudioContext({latencyHint:'interactive'});
    master=gain(ctx.destination,0);setupGuides();
-   const limiter=ctx.createDynamicsCompressor();
+   limiter=ctx.createDynamicsCompressor();
    limiter.threshold.value=-11;limiter.knee.value=7;limiter.ratio.value=10;limiter.attack.value=.004;limiter.release.value=.24;
    limiter.connect(master);bus=gain(limiter);
    analyser=ctx.createAnalyser();analyser.fftSize=512;master.connect(analyser);
@@ -51,6 +51,7 @@ function mix(){
    connect(t);
    smooth(t.fader.gain,silent(t)?0:(t.volume/80)**1.7*(t.match||1)*10**((t.boost||0)/20));
  }
+ mixAscent();
 }
 function eventSource(source,t){
  source.owner=t;active.add(source);
@@ -106,6 +107,7 @@ function echo(t,bar,time,energy,r){
  source.start(time);
 }
 function schedule(bar,time){
+ if(backing==='ascend')return scheduleAscent(bar,time);
  scheduleGuides(bar,time);
  const {energy,stage}=movement(bar,state.period),m=state.auto&&backing==='studio'?state.motion/100:0;
  const r=randomSeed(bar*9317+9819),e=.56+(energy-.56)*m*1.35;
@@ -157,7 +159,7 @@ async function play(){
 }
 function startTransport(begin){
  started=begin-paused;nextBar=Math.ceil(paused/secBar());playing=true;
- if(paused>0&&nextBar*secBar()-paused>.15){
+ if(backing!=="ascend"&&paused>0&&nextBar*secBar()-paused>.15){
    // Restore the sustained bed and the unsounded notes of this bar on resume.
    const b=Math.floor(paused/secBar()),offset=paused-b*secBar();
    const list=score(state.id,b,.56,.5,state.root);
@@ -169,7 +171,8 @@ function startTransport(begin){
 }
 function halt(reset=true,finishMix=reset){
  if(fixed)cancelFixed();
- if(reset)cueOrigin=0;
+ if(reset){cueOrigin=0;if(backing==='ascend')resetArc()}
+ if(backing==='ascend'&&ascentRoom)ascentRoom.send.gain.cancelScheduledValues(ctx.currentTime);
  paused=reset?0:elapsed();playing=false;
  for(const s of active)s.stop();
  for(const t of tracks){
@@ -192,7 +195,10 @@ function addClip(a,sr,name,opts={},bridge=null){
  for(let i=0;i<edge;i++){pcm[i]*=i/edge;pcm[a.length-1-i]*=i/edge}
  const t={name,buffer,rate:1,volume:78,boost:0,balance:0,...opts,...measured,best:phrases(a,sr,secBar())};
  tracks.push(t);connect(t);mix();
- if(playing)startClip(t,ctx.currentTime+.035,0,bridge);
+ if(playing){
+   if(backing==='ascend')t.layer.gain.value=.26;
+   startClip(t,ctx.currentTime+.035,0,bridge);
+ }
  renderTracks();return t;
 }
 // Keep only a rolling history while armed. Never patch input to the speakers.

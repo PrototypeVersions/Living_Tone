@@ -27,15 +27,19 @@ function showSteps(active){
 }
 function refreshRecorder(){
  const locked=!!(fixed||take);
- $('chapter').hidden=backing!=='studio';$('macros').hidden=backing!=='studio';$('auto').hidden=backing!=='studio';
- $('sideTitle').textContent=backing==='studio'?'Conductor':'Practice';
- $('practiceHelp').hidden=backing==='studio';
+ const build=backing==='ascend';
+ $('ascentPanel').hidden=$('arcTools').hidden=!build;
+ if(build)ascentUI();
+ $('chapter').hidden=backing!=='studio'&&!build;$('macros').hidden=backing!=='studio';$('auto').hidden=backing!=='studio';
+ $('sideTitle').textContent=backing==='studio'?'Conductor':build?'Ascend':'Practice';
+ $('practiceHelp').hidden=backing==='studio'||build;
+ $('backing').disabled=locked;
  $('duration').value=loopBars;$('duration').disabled=locked;
  $('backing').value=backing;
  $('guideLabel').hidden=!silver()||!loopBars;
  $('cueStyle').querySelector('option[value="swell"]').disabled=loopBars!==8;
  if(loopBars!==8&&takeGuide==='swell')takeGuide='chords';
- $('noteSteps').hidden=guideMode()!=='melody';
+ $('noteSteps').hidden=guideMode()!=='melody'||(build&&!fixed);
  $('noteSteps').dataset.active='';
  showSteps(-1);
  $('cueStyle').value=takeGuide;$('cueStyle').disabled=locked;
@@ -103,7 +107,7 @@ function showCue(p,dt,bar,beat){
 let lastCue='';
 function showCount(){
  const p=fixed,dt=p?ctx.currentTime-p.start:0;
- const preview=!p&&playing&&backing!=='studio'&&silver()&&!take;
+ const preview=!p&&playing&&backing!=='studio'&&backing!=='ascend'&&silver()&&!take;
  if($('perform').hidden===!!(preview||p)){
    $('perform').hidden=!(preview||p);document.body.classList.toggle('tracking',!!(preview||p));
    lastCue='';
@@ -123,7 +127,7 @@ function showCount(){
  const hint=p?(waiting?'Start after four clicks':'Auto-stop in '+Math.ceil(Math.max(0,p.end-ctx.currentTime))+'s'):
   take?'Press R to finish':loopBars?'4 clicks · '+(loopBars*secBar()).toFixed(1)+'s · Auto-stop':'Press R to start and finish';
  if($('recHint').textContent!==hint)$('recHint').textContent=hint;
- if(backing!=='studio'){
+ if(backing!=='studio'&&backing!=='ascend'){
    const seq=worlds[state.id].chords;
    const k=Math.floor(bar/2)%seq.length;
    if($('practiceChords').dataset.key!==state.id+'-'+state.root+'-'+k){
@@ -143,16 +147,23 @@ function showCount(){
 }
 bind('duration',e=>{loopBars=Number(e.target.value);setPhraseStart();e.target.blur();refreshRecorder()},'change');
 bind('cueStyle',e=>{takeGuide=e.target.value;setPhraseStart();e.target.blur();refreshRecorder()},'change');
-bind('backing',e=>{
- backing=e.target.value;e.target.blur();
+bind('backing',async e=>{
+ const mode=e.target.value;e.target.blur();
+ if(fixed||take||pendingRecord){e.target.value=backing;return}
+ const rewind=mode==='ascend'||backing==='ascend',resume=rewind&&playing;
+ if(rewind){halt(true,false);resetArc()}
+ backing=mode;
  for(const t of tracks){
-   if(!t.layer||backing==='studio')continue;
+   if(!t.layer||(!rewind&&backing==='studio'))continue;
    for(const [param,val] of [[t.layer.gain,1],[t.pan.pan,(t.balance||0)/100],[t.filter.frequency,13500]]){
      param.cancelScheduledValues(ctx.currentTime);smooth(param,val,.12);
    }
  }
  mix();renderTracks();refreshRecorder();
- if(backing!=='studio')toast('Practice mode · Studio effects paused. Guide audio stays out of exports.');
+ if(rewind)drawArc(0);
+ if(resume)await play();
+ if(backing==='ascend')toast('Ascend · Only your recordings and imports play. Choose Rise or Wander.');
+ else if(backing!=='studio')toast('Practice mode · Studio effects paused. Guide audio stays out of exports.');
 },'change');
 
 // Read only the selected input. Never treat program changes, release messages,
@@ -208,7 +219,11 @@ function footPanel(){
 $('modal').addEventListener('close',()=>{if(learning)disconnectFoot()});
 bind('pedal',footPanel);
 bind('fullMix',()=>{$('backing').value='studio';$('backing').dispatchEvent(new Event('change'))});
-if(new URLSearchParams(location.search).get('practice')==='silver'){
+if(new URLSearchParams(location.search).get('mode')==='ascend'){
+ backing='ascend';
+ if(new URLSearchParams(location.search).get('path')==='wander')ascent.path='wander';
+ renderTracks();drawArc(0);
+}else if(new URLSearchParams(location.search).get('practice')==='silver'){
  backing='rhythm';
  if(new URLSearchParams(location.search).get('cue')==='melody')takeGuide='melody';
  renderTracks();
@@ -216,3 +231,56 @@ if(new URLSearchParams(location.search).get('practice')==='silver'){
 refreshRecorder();
 
 requestAnimationFrame(frame);
+
+function ascentUI(){
+ const wander=ascent.path==='wander';
+ $('rise').setAttribute('aria-pressed',String(!wander));
+ $('wander').setAttribute('aria-pressed',String(wander));
+ $('arcInfo').textContent=wander?'A slow exchange. Each take steps forward, answers, then recedes.':'Your first take leads. The others enter slowly, pull back, then rise together.';
+ $('skipArc').textContent=wander?'Next section':'Hear peak';
+ $('arcControls').replaceChildren(...['motion','sustain','space'].map((k,i)=>
+   control('arc-'+k,['Movement','Sustain','Hall'][i],ascent[k],v=>{ascent[k]=v;mix()})));
+}
+function drawAscent(pos){
+ const {phase,section,name,wander}=arcShape(pos);
+ const held=arcHold!==null,bar=Math.floor(phase*state.period);
+ const label='0'+(section+1)+' · '+name;
+ if($('stage').textContent!==label){
+   $('stage').textContent=label;
+   $('ticks').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i===section?'lit':'')+'"></i>').join('');
+ }
+ const count=tracks.slice(4).filter(t=>!silent(t)).length;
+ const hint=!count?(tracks.length>4?'Unmute a take to hear it.':'Record or import a guitar layer, or open a saved project in Sessions.'):
+   (held?'Holding this section':'Bar '+(bar+1)+' of '+state.period+' · '+timeText(state.period*secBar())+' per cycle')+
+   ' · '+count+(count===1?' take':' takes')+' · Guitar only';
+ if($('arcHint').textContent!==hint)$('arcHint').textContent=hint;
+ const holdLabel=held?'Resume arc':'Hold here';
+ if($('holdArc').textContent!==holdLabel)$('holdArc').textContent=holdLabel;
+ const c=$('orbit'),g=c.getContext('2d');g.clearRect(0,0,680,144);
+ const y=u=>132-116*arcCurve(u,wander);
+ g.beginPath();
+ for(let x=0;x<=680;x+=2)g.lineTo(x,y(x/680));
+ g.strokeStyle='#dbd5c8';g.lineWidth=3;g.stroke();
+ g.lineTo(680,144);g.lineTo(0,144);g.closePath();
+ const fill=g.createLinearGradient(0,0,0,144);
+ fill.addColorStop(0,'#f9d9a84a');fill.addColorStop(1,'#f9d9a800');
+ g.fillStyle=fill;g.fill();
+ const x=7+666*phase;
+ g.beginPath();g.moveTo(x,0);g.lineTo(x,144);g.strokeStyle='#f7dbac80';g.lineWidth=2;g.stroke();
+ g.fillStyle='#ffe2ae';g.beginPath();g.arc(x,y(phase),6.5,0,2*Math.PI);g.fill();
+}
+for(const path of ['rise','wander'])bind(path,()=>{
+ if(ascent.path===path)return;
+ ascent.path=path;arcHold=null;arcOffset=-elapsed()/secBar();ascentUI();
+});
+bind('holdArc',()=>{
+ const bar=elapsed()/secBar();
+ if(arcHold===null)arcHold=arcBar(bar);
+ else{arcOffset=arcHold-bar;arcHold=null}
+});
+bind('skipArc',async()=>{
+ const bar=elapsed()/secBar(),p=arcBar(bar)/state.period;
+ const target=ascent.path==='wander'?(Math.floor(p*5)+1)/5:Math.floor(p)+.76;
+ arcHold=null;arcOffset=target*state.period-bar;
+ if(!playing&&tracks.slice(4).some(t=>!silent(t)))await play();
+});

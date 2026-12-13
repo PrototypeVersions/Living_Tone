@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Aftertone · Ascend audio checks</title>
+<style>body{background:#111;color:#eee;font:16px/1.6 system-ui;max-width:46rem;margin:8vh auto;padding:1em}a{color:white}pre{white-space:pre-wrap}</style>
+<a href="../?mode=ascend">Open Ascend</a><h1>Ascend audio checks</h1>
+<p>Silent offline renders using three short, synthetic plucks as stand-ins for guitar takes. No microphone, speakers, MIDI or personal files.</p>
+<pre></pre>
+<script src="../music.js?v=5d76b566f9"></script><script src="../loops.js?v=b39b07b33e"></script><script src="../audio.js?v=27c55fc986"></script><script src="../ascent.js?v=633231440f"></script>
+<script>
+const report=s=>document.querySelector('pre').textContent+=s+'\n';
+function renderTracks(){}
+async function render(path,muted=false){
+ const sr=24000;
+ backing='ascend';state.bpm=120;state.period=20;ascentRoom=null;resetAscent({path});
+ ctx=new OfflineAudioContext(2,sr*40,sr);playing=false;
+ master=gain(ctx.destination);limiter=ctx.createDynamicsCompressor();
+ limiter.threshold.value=-11;limiter.knee.value=7;limiter.ratio.value=10;limiter.attack.value=.004;limiter.release.value=.24;
+ limiter.connect(master);bus=gain(limiter);wet=gain(master,0);delay=ctx.createDelay(2);
+ tracks=voices.map(name=>({name,volume:70}));
+ for(const [i,hz] of [146.83,349.23,440].entries()){
+   const pcm=Float32Array.from({length:sr*2},(_,j)=>{
+     const sec=j/sr;
+     return .29*Math.sin(2*Math.PI*hz*sec)*Math.exp(-7*sec);
+   });
+   addClip(pcm,sr,'Pluck '+i,{bars:1,anchor:0,mute:muted});
+ }
+ playing=true;started=0;
+ tracks.slice(4).forEach(t=>startClip(t,0));
+ for(let i=0;i<20;i++)schedule(i,2*i);
+ if([...active].some(s=>!s.owner?.buffer))throw Error('Non-guitar source');
+ const out=await ctx.startRendering(),a=out.getChannelData(0),b=out.getChannelData(1);
+ const rms=(start,end)=>stats(a.subarray(start*sr,end*sr)).rms;
+ const result={open:rms(0,6),crest:rms(30,34),tail:rms(31,31.9),peak:stats(a).peak};
+ if(!muted&&(!b.some((v,j)=>Math.abs(a[j]-v)>.001)||!(result.peak<1&&result.tail>.0005)))throw Error('Invalid stereo, level or sustain '+JSON.stringify(result));
+ report(path+(muted?' muted':'')+' · '+Object.entries(result).map(([k,v])=>k+' '+v.toFixed(5)).join(' · '));
+ return result;
+}
+(async()=>{
+ const rise=await render('rise');
+ if(!(rise.crest>rise.open*1.35))throw Error('Insufficient rise');
+ const wander=await render('wander');
+ if(!(wander.crest<rise.crest))throw Error('Check Wander balance');
+ if((await render('rise',true)).peak!==0)throw Error('Unexpected sound');
+ report('All Ascend renders passed.');
+})().catch(e=>report('Failed · '+e.message));
+</script></html>

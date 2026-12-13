@@ -27,7 +27,7 @@ class AudioWorkletNode extends Node{
 }
 const env={assert,AudioWorkletNode,setTimeout(fn){env.clean=fn},AudioContext,window:{AudioContext},Worker:class{},Blob,URL,TextEncoder,TextDecoder,console,
  confirm:()=>true,transport(){},renderTracks(){},renderScene(){},refreshRecorder(){},toast(){},bind(){},inputUI(){},$:()=>({close(){}})};
-const code=['music.js','loops.js','audio.js','panels.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
+const code=['music.js','loops.js','audio.js','ascent.js','panels.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
 vm.runInNewContext(code+`
 (async()=>{
  tracks=voices.map(name=>({name,volume:78}));
@@ -59,6 +59,32 @@ vm.runInNewContext(code+`
  const saved=packSession();backing='studio';await restore(saved);
  assert.equal(tracks[6].anchor,position);assert.equal(backing,'rhythm');
  await capture();await capture();assert(!playing&&!fixed);
+ backing='ascend';tracks[0].solo=true;
+ tracks[4].mute=true;
+ tracks[5].reverse=true;
+ const original=tracks[5].buffer.getChannelData(0).slice();
+ for(const path of ['rise','wander']){
+   resetAscent({path,space:49});
+   state.period=20;
+   await play();
+   for(let bar=1;bar<21;bar++){
+     ctx.currentTime=started+bar*secBar();
+     tick();
+   }
+   // Muted transport still runs in sync, with its fader at zero and no derived voices.
+   assert([...active].every(s=>s.owner?.buffer&&(s.owner!==tracks[4]||s===tracks[4].source)));
+   assert.equal(tracks[4].fader.gain.value,0);
+   assert(active.size>40);
+   assert.equal(tracks[0].fader.gain.value,0);
+   assert.deepEqual(tracks[5].buffer.getChannelData(0),original);
+   assert.equal(tracks[5].source.playbackRate.value,clipRate(tracks[5]));
+   arcHold=6;assert.deepEqual(partShape(8,1,2),partShape(40,1,2));
+   halt();assert.equal(active.size,0);assert.equal(arcHold,null);
+ }
+ const build=packSession();backing='studio';resetAscent();
+ await restore(build);assert.equal(backing,'ascend');assert.equal(ascent.path,'wander');assert.equal(ascent.space,49);
+ await play();halt(false);await play();halt();
+ console.log('Both Ascend paths, source isolation, hold, saved settings, original samples and grid lock passed');
  console.log('Fixed loop, anchor, second take, WAV, count-in and cancellation passed');
  console.log('Mock transport, take, project round-trip and corrupted project checks passed');
 })()`,env).catch(e=>{console.error(e);process.exitCode=1});

@@ -18,6 +18,19 @@ The processor captures a fixed number of frames on the audio thread. Fixed loops
 
 **Optional foot control.** A dedicated momentary switch must send a MIDI CC or note to an input visible in Chrome. Try CC 80, value 127 on press and 0 on release. In Footswitch select Find MIDI inputs, choose the port, click Learn footswitch and press once. Verify the learned message, close the panel and press again. A learned footswitch cannot interrupt a timed take. It works only with the tab visible, a connected audio input and no dialog open. For safety the listener ignores bank select, the app’s output CCs, channel mode, program changes and releases. No MIDI is transmitted by learning. A TMP hardware assignment and USB transmission have not been verified on the owner’s unit.
 
+## Ascend · guitar only
+
+[Open Rise](https://prototypeversions.github.io/Living_Tone/?mode=ascend) · [Open Wander](https://prototypeversions.github.io/Living_Tone/?mode=ascend&path=wander) · [Silent performance checks](https://prototypeversions.github.io/Living_Tone/tests/ascent.html)
+
+Record layers with your preferred guide first. Save them in **Sessions → Save project** before refreshing. Open the project in the updated studio and choose **Backing → Ascend · guitar only**. Press Play if stopped. Switching in or out of Ascend restarts the transport. You can also import audio. Without a recorded or imported layer the performance is silent.
+
+- **Rise** starts with the first audible take. The others gather, thin out and crest together roughly four fifths of the way through the cycle. Try **Hear peak** to advance the arrangement. Stop resets it.
+- **Wander** lets different layers surface independently, with shorter swells and occasional reversed answers. Try **Next section**. **Hold here** keeps the current blend while the loops and overlapping textures continue. Resume arc releases it. Changes take effect on upcoming bars.
+- The bars menu sets the length. At 68 BPM, 20 bars take about 71 seconds, 80 bars about 4 minutes 42 seconds. The mix breathes across repeat boundaries. **Movement** changes how strongly parts move in level and stereo. **Sustain** trades some direct attack for overlapping fragments. **Hall** controls a separate stereo reverb.
+- This mode skips the score, synth replies, rhythm guides and automatic EXP follow. The four original tracks keep their settings for Full studio. A fixed recording still has a monitor-only count-in. The source is everything audible among your recordings and imports, including effects or other sounds printed into those files. Muted takes stop feeding the hall. Existing tails decay naturally.
+- Each bar, the engine looks for a ringing segment in the same bar of the playing take. It overlaps softly faded copies with small pitch variations, lower and upper octaves and occasional reversed swells. No chord or pitch recognition is assumed. A short staccato note may give little material. Use a sustained first layer and let it ring. Up to six layers feed the texture at a time, rotating on larger projects. The source recordings stay unchanged.
+- Path and sliders travel with saved projects. Hold and performance position reset on open. Use **Record mix** for the evolving sound.
+
 ## First session
 
 1. Use headphones. Press **Play** in **Silver Tide**. Open **Play guide** and try a few white root notes against the changing chords. Tap any note for a reference pitch.

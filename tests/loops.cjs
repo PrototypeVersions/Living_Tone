@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const env={console,assert,AudioWorkletProcessor:class{constructor(){this.port={postMessage:data=>this.data=data}}}};
-const code=['music.js','loops.js','audio.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
+const code=['music.js','loops.js','audio.js','ascent.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
 vm.runInNewContext(code+`
 let Processor,currentFrame=0,sampleRate=24000;
 function registerProcessor(name,Class){Processor=Class}

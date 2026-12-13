@@ -117,6 +117,7 @@ function renderScene(){
  landscape($('land'),state.id);renderTracks();drawArc(0);
 }
 function drawArc(pos){
+ if(backing==='ascend')return drawAscent(pos);
  const {stage,phase}=movement(pos,state.period);
  const title=state.auto?'0'+(stage+1)+' · '+stages[stage]:'Manual';
  if($('stage').textContent!==title){
