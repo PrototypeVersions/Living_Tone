@@ -111,7 +111,7 @@ async function restore(f){
  if(cursor!==f.size)throw Error('Invalid project length');
  if(fixed||take)throw Error('Finish recording before replacing this session.');
  if(!confirm('Replace the current session with this saved project?'))return;
- halt();follow=false;tracks.forEach(t=>t.fader?.disconnect());tracks=imported;
+ halt();if(midiOut)disarmRig();follow=false;tracks.forEach(t=>t.fader?.disconnect());tracks=imported;
  loopBars=loopLengths.includes(bars)?bars:8;
  backing=['studio','rhythm','click','quiet','ascend'].includes(mode)?mode:'studio';
  resetAscent(settings);
@@ -123,68 +123,4 @@ function sessions(){
  bind('save',()=>{if(fixed||take)throw Error('Finish your take first');saveFile('Aftertone-'+worlds[state.id].name.replaceAll(' ','-')+'-'+Date.now()+'.aftertone',packSession())});
  bind('load',()=>{if(fixed||take)throw Error('Finish your take first');$('file').click()});
  bind('file',async e=>{const f=e.target.files[0];if(f){e.target.value='';await init();await restore(f)}},'change');
-}
-const packs={},fxCC=[21,22,23,24,26,27,28,29],switchState={},sent={};
-let midiAccess,board=null;
-function sendCC(cc,v){
- if(!midiOut||midiOut.state==='disconnected'){follow=false;throw Error('Connect Tone Master Pro Control first.')}
- midiOut.send([176,cc,v]);sent[cc]=v;
- if($('cc'+cc)){
-   const el=$('cc'+cc);el.value=v;paintRange(el);el.previousElementSibling.textContent=v;
- }
-}
-async function connectMidi(){
- if(!navigator.requestMIDIAccess)throw Error('Use desktop Chrome with MIDI access enabled.');
- midiAccess=await navigator.requestMIDIAccess();
- const port=[...midiAccess.outputs.values()].find(o=>o.state==='connected'&&/tone master pro control/i.test(o.name)&&!/daw/i.test(o.name));
- if(!port)throw Error('Tone Master Pro Control was not found. Check the USB cable and Chrome MIDI permissions.');
- await port.open();midiOut=port;
- port.onstatechange=()=>{if(port.state==='disconnected'){midiOut=null;follow=false;toast('MIDI disconnected');if($('midi'))rig()}};
- rig();
-}
-function rig(){
- const w={...worlds[state.id],bpm:state.bpm};
- panel('Rig','<p>Build a matching preset for <b>'+w.name+'</b>. Choose the original private ZIPs. Only selected data and template files are read, locally in this tab.</p><div class="line"><button class="outline" id="packs">Load builder ZIPs</button><input type="file" id="zips" accept=".zip" multiple hidden></div><div id="exports"></div><div class="box"><div class="flex"><b>Fender · Channel 1</b><button class="outline" id="midi">'+(midiOut?'Disconnect':'Connect MIDI')+'</button></div><p>'+(midiOut?'Tone Master Pro Control · Last commands only. The unit may have changed.':'Use USB MIDI receive on Omni or channel 1. Connect only when ready to control the physical unit.')+'</p><div id="midiPanel"></div></div><p>Yamaha presets import through THR Remote. Chase Bliss and the Fender looper stay under your physical control.</p>');
- bind('packs',()=>$('zips').click());
- bind('zips',async e=>{
-   const files=[...e.target.files],errors=[];
-   for(const f of files)try{const pack=await Presets.open(f);packs[pack.kind]=pack}catch(err){errors.push(err.message)}
-   rig();if(errors.length)toast(errors.join(' · '));
- },'change');
- for(const [kind,pack] of Object.entries(packs)){
-   try{
-     const tmp=kind==='fender',result=tmp?Presets.fender(pack,state.id,w):Presets.yamaha(pack,state.id,w);
-     const details=tmp?'Blues Maker → amp & cab → Chorus → Space Delay → Large Hall. '+result.load.toFixed(1)+' / '+pack.cost.budget+' DSP. Four expression lanes. No switch assignments.':result.data.tone.THRGroupAmp['@asset']+' · Tape echo & plate reverb';
-     $('exports').insertAdjacentHTML('beforeend','<div class="box"><b>'+(tmp?'Tone Master Pro':'THR30II')+'</b><p>'+esc(details)+'</p><button id="'+kind+'" class="solid">Download AT '+w.name+(tmp?'.preset':'.thrl6p')+'</button></div>');
-     bind(kind,()=>saveFile('AT '+w.name+(tmp?'.preset':'.thrl6p'),new Blob([tmp?Presets.encode(result.p):JSON.stringify(result,null,2)])));
-   }catch(err){$('exports').append(document.createTextNode(err.message))}
- }
- if(Object.keys(packs).length)$('exports').insertAdjacentHTML('beforeend','<p>Experimental files. Import into a spare slot at low output volume. No preset is sent over MIDI.</p>');
- bind('midi',async()=>{if(midiOut){follow=false;const old=midiOut;midiOut=null;old.onstatechange=null;await old.close();rig()}else await connectMidi()});
- if(!midiOut)return;
- $('midiPanel').innerHTML='<div class="line"><label>Slot <input type="number" min="1" max="504" value="155" id="slot"></label><button id="go" class="outline">Recall slot</button></div><div class="line"><button class="outline" id="map">Read switch labels from .preset</button><input type="file" id="mapFile" hidden accept=".preset"></div><p id="boardLabel"></p><div class="controls" id="lanes"></div><p>Sliders show 0 until a command is sent. Check your assignments. Follow moves EXP 3 between 11 and 78 while the Conductor plays. Turning it off leaves the last value in place.</p><button class="outline" id="follow"></button><p>Effects · Eight-switch mode</p><div id="fx"></div>';
- $('boardLabel').textContent=board?'Labels only · '+board.info.displayName:'Default labels for your customized slot 155';
- bind('go',()=>{follow=false;for(const msg of Presets.slot(+$('slot').value))midiOut.send(msg);for(const k in switchState)delete switchState[k];for(const k in sent)delete sent[k];board=null;const n=$('slot').value;rig();$('slot').value=n;toast('Sent recall for slot '+n)});
- bind('map',()=>$('mapFile').click());
- bind('mapFile',async e=>{const f=e.target.files[0];if(!f)return;board=Presets.decode(new Uint8Array(await f.arrayBuffer()));rig()},'change');
- function showFollow(){$('follow').textContent=follow?'Stop following EXP 3':'Follow conductor on EXP 3'}
- showFollow();bind('follow',()=>{if(!state.auto)throw Error('Turn on the Conductor first.');automated=-1;follow=!follow;showFollow()});
- Presets.lanes.forEach((lane,i)=>{
-   const label=board?(board.exp?.[lane]||[]).map(a=>a.paramId).join(' + ')||'Unassigned':['Gain','Chorus depth','Hall mix','Delay mix'][i];
-   $('lanes').append(control('cc'+(i+1),'EXP '+(i+1)+' · '+label,sent[i+1]||0,v=>{if(i===2){follow=false;showFollow()}sendCC(i+1,v)},0,127,''));
- });
- fxCC.forEach((cc,i)=>{
-   const raw=board?.ftsw?.[[0,1,2,3,5,6,7,8][i]],a=Array.isArray(raw)?raw[0]:raw;
-   const names=a?.nodes?.map(n=>{const node=board.audioGraph.guitarNodes[n.groupId]?.find(b=>b.nodeId===n.nodeId);return packs.fender?.cat[node?.FenderId]?.name||node?.FenderId||n.nodeId}).join(' + ');
-   const name=board?(a?.customLabel||names||'Switch '+(i+1)):['Loop 1','Dynamic Comp','Blues Maker','Chorus','Loop 3','Tremolo','Space Delay','Large Hall'][i];
-   const row=document.createElement('div');row.className='line';
-   const span=document.createElement('span');span.style.width='45%';span.textContent=name;row.append(span);
-   for(const v of [127,0]){
-     const b=document.createElement('button');b.className='outline';b.textContent=v?'On':'Off';
-     if(switchState[cc]===v)b.textContent+=' ✓';
-     b.onclick=()=>{sendCC(cc,v);switchState[cc]=v;for(const el of row.querySelectorAll('button'))el.textContent=el.textContent.replace(' ✓','');b.textContent+=' ✓'};
-     row.append(b);
-   }
-   $('fx').append(row);
- });
 }

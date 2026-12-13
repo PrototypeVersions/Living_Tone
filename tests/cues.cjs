@@ -12,7 +12,7 @@ function element(){
 const $=name=>elements[name]??=element();
 const env={console,assert,$,events,bind(key,f){events[key]=f},URLSearchParams,
  location:{search:'?practice=silver&cue=melody'},document:{body:element()},icon(){return ''},
- requestAnimationFrame(){},frame(){},transport(){},renderTracks(){},toast(){},fail(e){throw e}};
+ requestAnimationFrame(){},frame(){},transport(){},showTone(){},renderTracks(){},toast(){},fail(e){throw e}};
 vm.runInNewContext(code+`
 assert.equal(guideMode(),'melody');
 ctx={currentTime:0};playing=true;started=0;

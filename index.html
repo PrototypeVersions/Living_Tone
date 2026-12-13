@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0b0c">
 <title>Aftertone · Guitar studio</title>
-<link rel="stylesheet" href="studio.css?v=d6db3a9daa">
+<link rel="stylesheet" href="studio.css?v=039f8c7ce7">
 </head>
 <body>
 <header><div class="wrap top">
@@ -29,6 +29,14 @@
  <div class="transport"><button id="play" data-icon="play" aria-label="Play"></button><button id="stop" aria-label="Stop" data-icon="stop"></button><time id="clock">00:00</time>
  <div class="master"><button class="icon" data-icon="volume" aria-label="Mute output" id="mute"></button><input aria-label="Master volume" type="range" id="volume" value="68"><button class="icon" id="focus" data-icon="expand" aria-label="Focus mode"></button></div></div>
 </section>
+<div class="toneRow">
+ <button id="tone" aria-label="Recommended preset and Tone Master Pro controls">
+  <span class="toneMark" data-icon="sliders"></span>
+  <span class="toneName"><small>Suggested preset</small><strong id="suggested"></strong></span>
+  <span id="toneCue"></span><span id="toneLink"></span><span data-icon="right"></span>
+ </button>
+ <button class="outline" id="motionStop" hidden>Stop TMP motion</button>
+</div>
 <section class="recorder" aria-label="Loop recorder">
   <div class="settings">
     <label>Backing <select id="backing"><option value="studio">Full studio</option><option value="rhythm">Bass &amp; drums</option><option value="click">Click only</option><option value="quiet">No backing</option><option value="ascend">Ascend · guitar only</option></select></label>
@@ -76,6 +84,6 @@
 <dialog id="modal"><div class="flex"><h2 id="heading"></h2><button id="close" class="icon" data-icon="x" aria-label="Close"></button></div><div id="content"></div></dialog>
 <div id="notice" role="status"></div>
 <input hidden type="file" id="files" accept="audio/*" multiple>
-<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=12cf6600ad"></script><script src="landscape.js?v=173aaa2492"></script><script src="loops.js?v=b39b07b33e"></script><script src="audio.js?v=27c55fc986"></script><script src="ascent.js?v=633231440f"></script><script src="studio.js?v=50378e3802"></script><script src="panels.js?v=a9625c1d24"></script>
-<script src="recording-ui.js?v=512a8a10c4"></script>
+<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=691bd6ab6a"></script><script src="landscape.js?v=173aaa2492"></script><script src="loops.js?v=b39b07b33e"></script><script src="audio.js?v=dac1f067da"></script><script src="ascent.js?v=633231440f"></script><script src="studio.js?v=76156edd99"></script><script src="panels.js?v=657c04ca62"></script>
+<script src="rig.js?v=10d50a1c3c"></script><script src="recording-ui.js?v=b583ce8ee5"></script>
 </body></html>

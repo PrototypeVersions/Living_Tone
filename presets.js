@@ -91,10 +91,31 @@ const Presets=(()=>{
     p.exp.midiExp2=[assign(3,'mix',.04,.49)];
     return {p,load};
   }
+  // Modify only the verified Large Hall EXP 3 case in an exported preset.
+  // Copy the manufacturer's assignment format and keep every switch and block.
+  function hallCopy(original,wide=true){
+    const p=structuredClone(original),list=p.exp?.midiExp1;
+    if(!Array.isArray(list))throw Error('This preset has no MIDI EXP 3 assignments.');
+    const mix=list.filter(a=>a?.paramId==='mix'&&a.func==='param'&&a.valueType==='float'&&
+      a.groupId==='G1'&&a.nodeId==='ACD_TMLargeHall');
+    const group=p.audioGraph?.guitarNodes?.G1;
+    const hall=Array.isArray(group)&&group.find(n=>n?.nodeId==='ACD_TMLargeHall');
+    if(mix.length!==1||!hall||hall.FenderId&&hall.FenderId!=='ACD_TMLargeHall')
+      throw Error('Choose a compatible export with Large Hall mix assigned to EXP 3, such as your FX Pedal Board 2.');
+    if(list.length>=5)throw Error('EXP 3 is full. Choose a preset with fewer assignments.');
+    for(const lane of Object.values(p.exp)){
+      if(Array.isArray(lane)&&lane.some(a=>a?.groupId==='G1'&&a.nodeId===hall.nodeId&&a.paramId==='decay'))
+        throw Error('Hall decay is already assigned. Choose the original preset to avoid conflicts.');
+    }
+    list.push({...mix[0],paramId:'decay',heel:.35,toe:wide?.70:.55,taper:'t50'});
+    p.info.displayName=wide?'AT Hall Bloom':'AT Soft Bloom';
+    p.info.preset_id=crypto.randomUUID();
+    return p;
+  }
   function slot(n){
     if(!Number.isInteger(n)||n<1||n>504)throw Error('Choose a slot from 1 to 504');
     return [[176,0,Math.floor((n-1)/128)],[192,(n-1)%128]];
   }
-  return {open,decode,encode,yamaha,fender,lanes,slot};
+  return {open,decode,encode,yamaha,fender,hallCopy,lanes,slot};
 })();
 if(typeof module!=='undefined')module.exports=Presets;

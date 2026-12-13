@@ -156,7 +156,7 @@ function frame(ms){
 }
 async function change(id,root=worlds[id].key,bpm=worlds[id].bpm){
  if(fixed||take)throw Error('Finish or cancel the current take first.');
- const resume=playing;halt(true,false);
+ const resume=playing;halt(true,false);if(midiOut)disarmRig();
  Object.assign(state,{id,root,bpm});tracks.slice(4).forEach(t=>t.best=phrases(t.buffer.getChannelData(0),t.buffer.sampleRate,secBar()));
  renderScene();refreshRecorder();if(resume)await play();
 }
@@ -164,7 +164,7 @@ bind('play',()=>playing?halt(false):play());
 bind('stop',()=>halt());
 bind('prev',()=>change((state.id+4)%5));bind('next',()=>change((state.id+1)%5));
 bind('choose',()=>choose());bind('tempo',()=>tuning());bind('key',()=>tuning());
-bind('auto',()=>{state.auto=!state.auto;$('auto').setAttribute('aria-checked',String(state.auto));if(!state.auto){follow=false;tracks.forEach(t=>{if(t.layer){for(const [p,v] of [[t.layer.gain,1],[t.pan.pan,(t.balance||0)/100],[t.filter.frequency,13500]]){p.cancelScheduledValues(ctx.currentTime);smooth(p,v,.2)}}})}});
+bind('auto',()=>{state.auto=!state.auto;$('auto').setAttribute('aria-checked',String(state.auto));if(!state.auto){if(follow)stopMotion();tracks.forEach(t=>{if(t.layer){for(const [p,v] of [[t.layer.gain,1],[t.pan.pan,(t.balance||0)/100],[t.filter.frequency,13500]]){p.cancelScheduledValues(ctx.currentTime);smooth(p,v,.2)}}})}});
 bind('period',()=>periodPanel());bind('focus',()=>{$('focus').innerHTML=icon(document.body.classList.toggle('focus')?'shrink':'expand')});
 bind('mute',()=>{muted=!muted;$('mute').innerHTML=icon(muted?'mute':'volume');$('mute').setAttribute('aria-label',muted?'Unmute output':'Mute output');mix()});
 bind('home',()=>window.scrollTo({top:0,behavior:'smooth'}));bind('capture',capture);bind('print',recordMix);

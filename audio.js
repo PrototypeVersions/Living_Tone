@@ -149,7 +149,7 @@ function tick(){
  while(started+nextBar*b<now+.65){schedule(nextBar,Math.max(now+.001,started+nextBar*b));nextBar++}
  if(follow&&midiOut&&state.auto&&backing==='studio'){
    const v=Math.round(19+51*movement(pos,state.period).energy+8*Math.sin(pos*1.4));
-   if(v!==automated){automated=v;sendCC(3,v)}
+   if(v!==automated){automated=v;try{sendCC(3,v)}catch(e){fail(e)}}
  }
 }
 async function play(){
@@ -170,6 +170,7 @@ function startTransport(begin){
  tick();transport();
 }
 function halt(reset=true,finishMix=reset){
+ if(follow||midiOut)stopMotion();
  if(fixed)cancelFixed();
  if(reset){cueOrigin=0;if(backing==='ascend')resetArc()}
  if(backing==='ascend'&&ascentRoom)ascentRoom.send.gain.cancelScheduledValues(ctx.currentTime);

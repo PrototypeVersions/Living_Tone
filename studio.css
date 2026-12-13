@@ -178,3 +178,56 @@ body.focus .recorder{display:none}
 #ascentPanel:not([hidden])+#chapter{margin-top:15px}
 #ascentPanel:not([hidden])+#chapter #ticks .lit{background:#f6daab}
 #ascentPanel:not([hidden])+#chapter #stage{color:#f6daab}
+
+/* One recommendation at the recorder. The rig holds the hardware controls. */
+.toneRow{display:flex;align-items:center;margin:-11px 0 16px;gap:10px}
+#tone{flex:1;display:flex;justify-content:flex-start;text-align:left;gap:14px;padding:6px 5px;min-width:0;white-space:normal}
+.toneMark{color:#edcf99}
+.toneName{display:grid;gap:2px;flex-shrink:0}
+.toneName small{font-size:11px;color:#aaa}
+.toneName strong{font-size:14px;font-weight:530}
+#toneCue{color:#c2c2c5;font-size:13px;line-height:1.5;margin-left:6px}
+#toneLink{margin-left:auto;white-space:nowrap;color:#d6d6da;font-size:12px}
+#toneLink.different,#slotState.different,#motionStop{color:#ffda9f}
+#tone>span:last-child{color:#999}
+.rigHead strong{display:block;font-size:23px;letter-spacing:-.5px;line-height:1.35;margin-top:3px}
+.rigHead p{margin:6px 0 15px}
+.drawer{border-top:1px solid var(--edge)}
+.drawer summary{cursor:pointer;font-weight:540;padding:14px 0}
+.drawer[open]{padding-bottom:14px}
+.drawer summary::marker{color:#c6ac86}
+.drawer p,.rigBox p,.rigNote{font-size:13px;margin:4px 0 12px}
+.rigBox{margin:0 0 15px}
+.rigBox p{margin:9px 0}
+.rigBox .flex{flex-wrap:wrap}
+.rigBox .flex button{margin-left:auto}
+.slotRow,.slotActions{display:flex;align-items:center;gap:10px}
+.slotRow{margin-top:14px}
+.slotRow input{width:100px;flex:1}
+.slotRow button{padding:11px 13px}
+.slotActions{margin-top:7px;justify-content:space-between}
+.slotActions button{font-size:12px;color:#efd3a5;white-space:normal;text-align:left;padding:5px 0}
+.rigBox #slotState{font-size:12px;margin:3px 0 0;color:var(--dim)}
+#liveArea,#fx{margin:0;padding:0;border:0;min-width:0}
+#liveArea:disabled,#fx:disabled{opacity:.5}
+#liveArea button{margin-bottom:9px}
+#liveArea .line button{margin-bottom:0}
+.checkLive{cursor:pointer;gap:8px;line-height:1.4;margin:12px 0 16px}
+.checkLive input{accent-color:#f6dcad;width:16px;height:16px;flex-shrink:0}
+.expRecipe{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:14px 0}
+.expRecipe span{background:#242324;padding:8px 4px;text-align:center;border-radius:8px;font-size:11px;color:#ccc}
+.expRecipe b{display:block;color:#fae1b5;font-size:17px;font-weight:520}
+#boardLabel,#copyResult,#fx span,#lanes .control{overflow-wrap:anywhere}
+#motionStop{border-color:#7b5b37}
+@media(max-width:860px){
+ .toneRow{flex-wrap:wrap}
+ #tone{display:grid;grid-template-columns:1fr auto;gap:6px;flex-basis:100%;padding-inline:1px}
+ .toneMark,#tone>span:last-child{display:none}
+ #toneCue{grid-row:2;grid-column:1/-1;margin:0;font-size:12px}
+ #toneLink{white-space:normal;text-align:right}
+}
+@media(max-width:480px){
+ .slotRow{flex-wrap:wrap;gap:7px}
+ .slotRow label{width:100%}
+ .expRecipe{grid-template-columns:repeat(2,1fr)}
+}

@@ -27,6 +27,7 @@ function showSteps(active){
 }
 function refreshRecorder(){
  const locked=!!(fixed||take);
+ showTone();
  const build=backing==='ascend';
  $('ascentPanel').hidden=$('arcTools').hidden=!build;
  if(build)ascentUI();
@@ -150,6 +151,7 @@ bind('cueStyle',e=>{takeGuide=e.target.value;setPhraseStart();e.target.blur();re
 bind('backing',async e=>{
  const mode=e.target.value;e.target.blur();
  if(fixed||take||pendingRecord){e.target.value=backing;return}
+ if(follow)stopMotion();
  const rewind=mode==='ascend'||backing==='ascend',resume=rewind&&playing;
  if(rewind){halt(true,false);resetArc()}
  backing=mode;

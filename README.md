@@ -47,13 +47,19 @@ Record layers with your preferred guide first. Save them in **Sessions → Save 
 - Turn off Conductor to keep the mix steady and stop new memory events. The score still plays. Mute the four synth layers to hear your recordings alone. Press Escape to exit focus mode.
 - Capture uses the first input channel, no software monitoring and a 15-second rolling memory while connected. Disconnect to release the input. Free takes end at 15 minutes. Imports are mixed down to mono. Up to 12 audio layers fit alongside the four generated parts. Long recordings, reversing and saving use additional RAM. A project contains float PCM and mix settings, without hardware or private ZIP data.
 
-## Rig
+## Suggested presets and Rig
 
-In **Rig → Load builder ZIPs**, select your original Fender v2 and Yamaha THR30II builder ZIPs. Choose each soundscape before downloading its files. Aftertone reads selected JSON data and templates directly from the archives, checks ZIP integrity, and never runs the bundled scripts. Reloading clears the packs. Keep both ZIPs, extracted catalogs, presets and sessions private.
+The strip below the landscape recommends a sound for each soundscape. Click it or **Rig**. For [Silver Tide](https://prototypeversions.github.io/Living_Tone/?practice=silver), choose **8 bars** and record Chords, Melody, then Swell. Each cue changes the playing tip and suggested expression positions. Record one pass at a time. The AT Silver Tide preset can stay loaded for all three. Changing tones affects new input, leaving existing audio intact.
 
-- Fender files use a series chain, cab-equipped amp, four expression lanes and a dual hall mix/decay assignment on EXP 3. They contain no footswitch assignments. Test imports in a spare slot at low volume. The files have software checks only.
-- **Connect MIDI** targets Tone Master Pro Control on channel 1. Enable USB receive on the unit. The default labels correspond to the owner's customized slot 155. Reading a .preset updates the labels only. Check the actual slot and assignments before moving sliders or sending switch commands. Switches assume eight-effects mode. There is no state readback. Follow EXP 3 is opt-in and leaves the last sent value in place when stopped.
-- Yamaha exports use the v5 template for THR Remote. There is no live THR, MOOD, Blooper or hardware looper automation.
+1. **Get this preset** builds files locally from your original Fender v2 and Yamaha THR30II ZIPs. Aftertone reads selected JSON data and templates, checks ZIP integrity and never runs the bundled scripts. Reloading clears the packs. Keep the ZIPs, catalogs, presets and sessions private.
+2. Import AT files in a spare slot at low volume using Fender Pro Control or THR Remote. Fender builds include a series chain, cab-equipped amp, four expression lanes and a dual hall mix/decay assignment on EXP 3. These builds have no footswitch assignments. Yamaha uses the v5 template. The builders have software checks only.
+3. Type the actual My Presets number (1–504) into Rig. **Remember** stores just this soundscape’s slot number in the current browser. Use Forget to unlink. There is no assumed slot for an AT preset. Save, recall and connection are separate actions.
+4. On TMP enable USB receive for MIDI PC and CC on channel 1 or Omni. **Connect TMP** opens the Tone Master Pro Control output on channel 1. **Recall slot** asks for confirmation, sends bank and program changes, and clears the live controls. Save edits first. Always check the hardware display. The last command may be stale. Audio input has a separate connection.
+5. **Expression & motion** shows EXP 1–4 positions relative to the preset’s heel and toe settings. Verify EXP Assign on the unit and enable live controls. Send the suggested positions together or move individual sliders. **Breathing hall** moves EXP 3 from 24–59% in 74 seconds. **Slow drift** independently moves EXP 2, 3 and 4 over 83, 151 and 117 seconds. Neither moves gain. They work with or without playback. **Follow conductor** needs Full studio playback. All three target live hardware. Stop motion, pause, stop, manual slider changes, recall, disconnect or hiding the page stop movement. Last sent values remain on the unit.
+6. **Switches & preset labels** uses eight-effects mode. Read a .preset to label the controls without transmitting. After a recall of #155 the default labels reflect the owner's customized FX Pedal Board 2. Other slots have generic switch labels until a file is read. Commands provide no state readback.
+7. **Customize a Fender preset** takes an exported .preset with G1 Large Hall mix on MIDI EXP 3. It downloads a separate copy with a new ID, preserved graph and switches, and an additional decay assignment of 35–55% or 35–70%. The site rejects unsupported assignments, duplicates and full lanes. Import and audition in a spare slot. This is an experimental file transformation. MIDI recall does not install files.
+
+There is no THR live control, Chase Bliss integration or hardware looper automation here.
 
 ## Development
 
@@ -64,6 +70,7 @@ node tests/check.cjs
 node tests/studio.cjs
 node tests/loops.cjs
 node tests/cues.cjs
+node tests/rig.cjs
 node tests/check.cjs /path/to/thr30ii-presets.zip /path/to/tone-master-pro-presets_v2.zip
 ```
 
