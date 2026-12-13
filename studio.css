@@ -160,3 +160,10 @@ body.focus .recorder{display:none}
 #practiceChords span{text-align:center;padding:8px 0;background:#262628;color:#bababe;border-radius:7px;font-size:16px}
 #practiceChords .lit{background:#fafafa;color:#111}
 #fullMix{width:100%}
+
+#noteSteps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:13px;width:100%}
+#noteSteps span{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #343438;border-radius:7px;background:#202022;font-size:15px;height:36px;color:#dedee0}
+#noteSteps small{opacity:.7;font-size:11px;color:inherit;margin-right:6px}
+#noteSteps [aria-current]{color:#101012;background:#fafafa;border-color:white}
+@media(min-width:1170px){.recorder:has(#noteSteps:not([hidden])){flex-wrap:wrap;row-gap:0}}
+@media(max-width:650px){#noteSteps{grid-template-columns:repeat(4,minmax(0,1fr))}#noteSteps span{height:30px;font-size:14px}}

@@ -169,6 +169,7 @@ function startTransport(begin){
 }
 function halt(reset=true,finishMix=reset){
  if(fixed)cancelFixed();
+ if(reset)cueOrigin=0;
  paused=reset?0:elapsed();playing=false;
  for(const s of active)s.stop();
  for(const t of tracks){

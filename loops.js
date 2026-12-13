@@ -2,6 +2,8 @@
 // The clock for fixed takes is the audio render thread. Main-thread timers only paint cues.
 const loopLengths=[0,2,4,8,16];
 let loopBars=8, fixed=null, pendingRecord=false, takeGuide='chords';
+// Bar zero of the current practice phrase, measured on the backing clock.
+let cueOrigin=0;
 function loopPlan(now,origin,bpm,bars,sr){
  if(!loopLengths.includes(bars)||!bars)throw Error('Select a loop length.');
  const bar=240/bpm,beat=bar/4;
@@ -87,6 +89,7 @@ function finishFixed(p,data){
    const t=addClip(data.samples,ctx.sampleRate,'Guitar '+(tracks.length-3),{
      bars:p.bars,anchor:p.index%(2*p.bars)
    },p);
+   cueOrigin=p.index;
    toast(t.name+' · '+p.bars+' bars in sync'+(silent(t)?' · Solo is active':''));
  }catch(err){dropCapture(p);fail(err)}
  inputUI();

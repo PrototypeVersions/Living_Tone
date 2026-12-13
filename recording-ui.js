@@ -4,11 +4,27 @@ const shapes=[
  [[1,3,2],[1,3,2]], [[1,3,3],[1,4,3]], [[1,1,2],[1,1,2]], [[0,1,0],[0,1,0]]
 ];
 const melodies={
- melody:[[0,1,3],[3,1,6],[5,0,5],[9,0,3],[12,0,1],[15,1,3],[19,2,2],[23,1,3]],
+ // [string, fret] in playing order. Each step takes one eighth of the loop.
+ melody:[[1,3],[1,6],[0,5],[0,3],[0,1],[1,3],[2,2],[1,3]],
  swell:[[0,0,10],[5,0,8],[10,0,5],[15,1,6],[20,1,3]]
 };
 const stringNames=['High e','B','G','D','A','Low E'];
 function silver(){return state.id===0&&state.root===2}
+function setPhraseStart(){
+ // Changing exercises during playback should give the player a complete pass.
+ cueOrigin=playing?Math.ceil(elapsed()/secBar()-1e-8):0;
+}
+function guideMode(){
+ return silver()&&loopBars&&(takeGuide==='melody'||loopBars===8)?takeGuide:'chords';
+}
+function showSteps(active){
+ const el=$('noteSteps');
+ if(el.hidden||el.dataset.active===String(active))return;
+ el.dataset.active=String(active);
+ el.innerHTML=melodies.melody.map(([row,fret],i)=>
+   '<span'+(i===active?' aria-current="step"':'')+'><small>'+(i+1)+'</small> '+(row===0?'e':stringNames[row])+'<b>'+fret+'</b></span>'
+ ).join('');
+}
 function refreshRecorder(){
  const locked=!!(fixed||take);
  $('chapter').hidden=backing!=='studio';$('macros').hidden=backing!=='studio';$('auto').hidden=backing!=='studio';
@@ -16,7 +32,12 @@ function refreshRecorder(){
  $('practiceHelp').hidden=backing==='studio';
  $('duration').value=loopBars;$('duration').disabled=locked;
  $('backing').value=backing;
- $('guideLabel').hidden=!silver()||loopBars!==8;
+ $('guideLabel').hidden=!silver()||!loopBars;
+ $('cueStyle').querySelector('option[value="swell"]').disabled=loopBars!==8;
+ if(loopBars!==8&&takeGuide==='swell')takeGuide='chords';
+ $('noteSteps').hidden=guideMode()!=='melody';
+ $('noteSteps').dataset.active='';
+ showSteps(-1);
  $('cueStyle').value=takeGuide;$('cueStyle').disabled=locked;
  $('perform').hidden=!fixed;$('takeLine').hidden=!fixed;
  document.body.classList.toggle('tracking',!!fixed);
@@ -47,17 +68,25 @@ function chordSVG(rows,digits,selected,cols){
 function showCue(p,dt,bar,beat){
  const count=dt<0,remain=Math.ceil(-dt/p.beat);
  const current=chordAt(bar),next=chordAt(bar+2);
- const mode=silver()&&loopBars===8&&p.bars===8?takeGuide:'chords';
+ const mode=guideMode();
  let name=current.name,detail='Next   '+next.name,board='',key;
- const label=count?(remain>4?'Get ready':'Count in   '+remain):(p.preview?'Practice':'Recording')+'   ·   Bar '+(bar-p.index+1)+' / '+p.bars+'   ·   Beat '+(beat+1);
+ let label=count?(p.preview||remain>4?'Get ready':'Count in   '+remain):(p.preview?'Practice':'Recording')+'   ·   Bar '+(bar-p.index+1)+' / '+p.bars+'   ·   Beat '+(beat+1);
  if(mode!=='chords'){
-   const list=melodies[mode],seconds=Math.max(0,dt)*state.bpm/68;
-   const i=Math.max(0,list.findLastIndex(a=>a[0]<=seconds));
-   const [,s,f]=list[i],following=list[i+1],rows=[];rows[s]=f;
+   const list=melodies[mode];
+   const melody=mode==='melody';
+   const fraction=clamp(dt/(4*p.bars*p.beat));
+   const i=melody?Math.min(list.length-1,Math.floor(fraction*list.length+1e-8)):
+     Math.max(0,list.findLastIndex(a=>a[0]<=Math.max(0,dt)*state.bpm/68));
+   const [s,f]=list[i].slice(-2),following=list[i+1]?.slice(-2),rows=[];rows[s]=f;
    name=stringNames[s]+' · fret '+f;
-   detail=following?'Next   '+stringNames[following[1]]+' · fret '+following[2]:'Let it ring';
+   if(melody){
+     showSteps(count?-1:i);
+     if(!count)label=(p.preview?'Practice':'Recording')+'   ·   Note '+(i+1)+' / '+list.length+'   ·   Beat '+(beat+1);
+   }
+   detail=count?'Start here':following?'Next   '+stringNames[following[0]]+' · fret '+following[1]:
+     (p.preview&&melody?'Last note · Then pick B 3 again':'Let it ring');
    key=label+mode+i;
-   if(key!==lastCue)board=chordSVG(rows,rows,s,mode==='melody'?6:10);
+   if(key!==lastCue)board=chordSVG(rows,rows,s,melody?6:10);
  }else{
    key=label+name;
    if(key!==lastCue&&silver()){
@@ -79,7 +108,10 @@ function showCount(){
    $('perform').hidden=!(preview||p);document.body.classList.toggle('tracking',!!(preview||p));
    lastCue='';
  }
- const local=p?clamp(dt/p.beat,0,p.bars*4-.000001):elapsed()*4/secBar();
+ const local=p?clamp(dt/p.beat+1e-8,0,p.bars*4-.000001):elapsed()*4/secBar()+1e-8;
+ const bars=p?.bars||loopBars||8;
+ const offset=local/4-cueOrigin;
+ const cycleStart=cueOrigin+Math.max(0,Math.floor(offset/bars))*bars;
  const bar=(p?.index||0)+Math.floor(local/4);
  const waiting=p&&dt<0,remain=waiting?Math.ceil(-dt/p.beat):0;
  const beat=waiting?(4-remain)%4:Math.floor(local%4);
@@ -103,13 +135,14 @@ function showCount(){
    $('takeLine').firstChild.style.width=(100*local/(p.bars*4))+'%';
    showCue(p,dt,bar,waiting?0:beat);
  }else if(preview){
-   const bars=loopBars||8;
-   const index=Math.floor(bar/bars)*bars;
-   showCue({preview:true,bars,index,beat:secBar()/4},(local/4-index)*secBar(),bar,beat);
+   const index=guideMode()==='chords'?Math.floor(bar/bars)*bars:cycleStart;
+   showCue({preview:true,bars,index,beat:secBar()/4},(local/4-index)*secBar(),Math.max(index,bar),beat);
+ }else{
+   showSteps(-1);
  }
 }
-bind('duration',e=>{loopBars=Number(e.target.value);e.target.blur();refreshRecorder()},'change');
-bind('cueStyle',e=>{takeGuide=e.target.value;e.target.blur();refreshRecorder()},'change');
+bind('duration',e=>{loopBars=Number(e.target.value);setPhraseStart();e.target.blur();refreshRecorder()},'change');
+bind('cueStyle',e=>{takeGuide=e.target.value;setPhraseStart();e.target.blur();refreshRecorder()},'change');
 bind('backing',e=>{
  backing=e.target.value;e.target.blur();
  for(const t of tracks){
@@ -176,7 +209,9 @@ $('modal').addEventListener('close',()=>{if(learning)disconnectFoot()});
 bind('pedal',footPanel);
 bind('fullMix',()=>{$('backing').value='studio';$('backing').dispatchEvent(new Event('change'))});
 if(new URLSearchParams(location.search).get('practice')==='silver'){
- backing='rhythm';renderTracks();
+ backing='rhythm';
+ if(new URLSearchParams(location.search).get('cue')==='melody')takeGuide='melody';
+ renderTracks();
 }
 refreshRecorder();
 

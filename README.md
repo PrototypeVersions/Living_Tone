@@ -11,7 +11,7 @@ Aftertone is a guitar instrument for Chrome. Play into it, leave a little space,
 1. Use headphones. Connect your guitar input, check the meter, and choose **8 bars**. Leave playback stopped for a fresh start on Dm.
 2. Press **R** or **Record guitar** once. Count four clicks and play on the next beat. A fixed take stops and loops automatically. Another press of R cancels an unfinished fixed take. In Free mode press R to start and finish.
 3. Hold Dm, B♭, F and C for eight beats each. The bass changes with the chords. Two short drum taps cue a change. On the chord diagram, the top line is high e. Hold all marked positions and pick the white dot. Finger numbers run from index (1) to pinky (4). An open circle is an open string.
-4. Choose Melody or Swell for the other two 8-bar Silver Tide cues in D minor. On those diagrams the white dot shows the fret number. Stop playback first to begin on the first chord again. When already playing, recording starts at the next bar with room for a full count-in and remembers that position.
+4. [Open the Silver Tide melody](https://prototypeversions.github.io/Living_Tone/?practice=silver&cue=melody). Melody spaces eight notes evenly across the selected fixed take. With 8 bars, play one note every four beats. With 4 bars, play one every two beats. The last and first notes are both B string fret 3, so pick it again when the highlight wraps to 1. Swell uses the original 8-bar timing. On those diagrams the white dot shows the fret number. Stop playback first to begin on the first chord again. When already playing, recording starts at the next bar with room for a full count-in and remembers that position.
 5. Choose **Original WAV** in a layer’s three-dot menu for mono audio of that take before fader, tape speed, reverse or studio processing. The recording includes any effects already present at the guitar input. Keep the USB return out of the input. Bass & drums and Click only are monitor guides, excluded from Record mix too. Practice modes mute the studio synths, space and automated movement. Return to Full studio to bring them back.
 
 The processor captures a fixed number of frames on the audio thread. Fixed loops share the backing clock, including after pause and project restore. Tempo changes alter their speed and pitch. No automatic hardware latency calibration is applied. Free takes and imported clips keep their own duration.
@@ -50,6 +50,7 @@ Static HTML, CSS and classic JavaScript. No build step. Serve the root over HTTP
 node tests/check.cjs
 node tests/studio.cjs
 node tests/loops.cjs
+node tests/cues.cjs
 node tests/check.cjs /path/to/thr30ii-presets.zip /path/to/tone-master-pro-presets_v2.zip
 ```
 
