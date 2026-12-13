@@ -190,4 +190,4 @@ document.addEventListener('keydown',e=>{
 
 });
 const fresh=()=>voices.map((name,i)=>({name,volume:[72,65,69,56][i]}));
-tracks=fresh();renderScene();requestAnimationFrame(frame);
+tracks=fresh();renderScene();

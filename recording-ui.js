@@ -47,9 +47,9 @@ function chordSVG(rows,digits,selected,cols){
 function showCue(p,dt,bar,beat){
  const count=dt<0,remain=Math.ceil(-dt/p.beat);
  const current=chordAt(bar),next=chordAt(bar+2);
- const mode=silver()&&p.bars===8?takeGuide:'chords';
+ const mode=silver()&&loopBars===8&&p.bars===8?takeGuide:'chords';
  let name=current.name,detail='Next   '+next.name,board='',key;
- const label=count?(remain>4?'Get ready':'Count in   '+remain):'Recording   ·   Bar '+(bar-p.index+1)+' / '+p.bars+'   ·   Beat '+(beat+1);
+ const label=count?(remain>4?'Get ready':'Count in   '+remain):(p.preview?'Practice':'Recording')+'   ·   Bar '+(bar-p.index+1)+' / '+p.bars+'   ·   Beat '+(beat+1);
  if(mode!=='chords'){
    const list=melodies[mode],seconds=Math.max(0,dt)*state.bpm/68;
    const i=Math.max(0,list.findLastIndex(a=>a[0]<=seconds));
@@ -74,6 +74,11 @@ function showCue(p,dt,bar,beat){
 let lastCue='';
 function showCount(){
  const p=fixed,dt=p?ctx.currentTime-p.start:0;
+ const preview=!p&&playing&&backing!=='studio'&&silver()&&!take;
+ if($('perform').hidden===!!(preview||p)){
+   $('perform').hidden=!(preview||p);document.body.classList.toggle('tracking',!!(preview||p));
+   lastCue='';
+ }
  const local=p?clamp(dt/p.beat,0,p.bars*4-.000001):elapsed()*4/secBar();
  const bar=(p?.index||0)+Math.floor(local/4);
  const waiting=p&&dt<0,remain=waiting?Math.ceil(-dt/p.beat):0;
@@ -97,6 +102,10 @@ function showCount(){
  if(p){
    $('takeLine').firstChild.style.width=(100*local/(p.bars*4))+'%';
    showCue(p,dt,bar,waiting?0:beat);
+ }else if(preview){
+   const bars=loopBars||8;
+   const index=Math.floor(bar/bars)*bars;
+   showCue({preview:true,bars,index,beat:secBar()/4},(local/4-index)*secBar(),bar,beat);
  }
 }
 bind('duration',e=>{loopBars=Number(e.target.value);e.target.blur();refreshRecorder()},'change');
@@ -170,3 +179,5 @@ if(new URLSearchParams(location.search).get('practice')==='silver'){
  backing='rhythm';renderTracks();
 }
 refreshRecorder();
+
+requestAnimationFrame(frame);
