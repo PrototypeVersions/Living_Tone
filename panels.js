@@ -88,7 +88,7 @@ function packSession(){
  return new Blob([size,meta,...tracks.slice(4).map(t=>t.buffer.getChannelData(0))],{type:'application/octet-stream'});
 }
 function valid(n,l,h){if(!Number.isFinite(n)||n<l||n>h)throw Error('Invalid project value');return n}
-async function restore(f){
+async function restore(f,journey=false){
  const len=new DataView(await f.slice(0,4).arrayBuffer()).getUint32(0,true);valid(len,1,65536);
  const {version,state:s,data,loopBars:bars,backing:mode,takeGuide:guideMode,ascent:settings,other:realmSettings}=JSON.parse(await f.slice(4,len+4).text());
  if(version!==1||!Array.isArray(data)||data.length<4||data.length>16||typeof s.auto!=='boolean')throw Error('Not an Aftertone project');
@@ -112,14 +112,21 @@ async function restore(f){
  }
  if(cursor!==f.size)throw Error('Invalid project length');
  if(fixed||take)throw Error('Finish recording before replacing this session.');
- if(!confirm('Replace the current session with this saved project?'))return;
+ if(journey&&imported.length===4)throw Error('Choose a project with at least one guitar layer.');
+ if((!journey||tracks.length>4||recordingMix?.state==='recording')&&!confirm('Replace the current session with this saved project?'))return;
  halt();if(midiOut)disarmRig();follow=false;tracks.forEach(t=>t.fader?.disconnect());tracks=imported;
  loopBars=loopLengths.includes(bars)?bars:8;
  backing=['studio','rhythm','click','quiet','ascend','other'].includes(mode)?mode:'studio';
  resetAscent(settings);resetOther(realmSettings);
+ if(journey){backing='other';other.world=ODYSSEY}
  takeGuide=['chords','melody','swell'].includes(guideMode)?guideMode:'chords';
- for(const key of Object.keys(state))state[key]=s[key];mix();renderScene();refreshRecorder();closePanel();toast('Project restored');
+ for(const key of Object.keys(state))state[key]=s[key];mix();renderScene();refreshRecorder();closePanel();toast(journey?'Ready · Press Play to begin Odyssey':'Project restored');
 }
+bind('journeyFile',async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file||fixed||take)return;
+ await init();await restore(file,true);
+},'change');
 function sessions(){
  panel('Sessions','<p>Save the soundscape, mix settings and original recordings in a portable project. Playback starts from the beginning when reopened. Your rig files and connections stay separate.</p><div class="line"><button id="save" class="solid">Save project</button><button id="load" class="outline">Open project</button><input id="file" hidden type="file" accept=".aftertone"></div><p>For guitar alone, open the three dots on any recorded layer and choose Original WAV. Record mix captures studio playback without practice guides. Finish recording before you close the tab.</p>');
  bind('save',()=>{if(fixed||take)throw Error('Finish your take first');saveFile('Aftertone-'+worlds[state.id].name.replaceAll(' ','-')+'-'+Date.now()+'.aftertone',packSession())});

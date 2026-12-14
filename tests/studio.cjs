@@ -27,7 +27,7 @@ class AudioWorkletNode extends Node{
 }
 const env={assert,AudioWorkletNode,setTimeout(fn){env.clean=fn},AudioContext,window:{AudioContext},Worker:class{},Blob,URL,TextEncoder,TextDecoder,console,
  confirm:()=>true,transport(){},renderTracks(){},renderScene(){},refreshRecorder(){},toast(){},bind(){},inputUI(){},$:()=>({close(){}})};
-const code=['music.js','loops.js','audio.js','ascent.js','otherworlds.js','panels.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
+const code=['music.js','loops.js','audio.js','ascent.js','otherworlds.js','odyssey.js','panels.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
 vm.runInNewContext(code+`
 (async()=>{
  tracks=voices.map(name=>({name,volume:78}));
@@ -99,7 +99,42 @@ vm.runInNewContext(code+`
    halt();assert.equal(active.size,0);assert(!tracks[5].realm);
    assert.deepEqual(tracks[5].buffer.getChannelData(0),original);
  }
- const realmProject=packSession();backing='studio';resetOther();
+ // Import an earlier Ascension project explicitly into Odyssey. An ordinary
+ // restore below must still open the user's original world.
+ const realmProject=packSession();
+ await restore(realmProject,true);
+ assert(inOdyssey());assert.equal(tracks.length,7);assert.equal(other.amount,86);
+ assert.deepEqual(tracks[5].buffer.getChannelData(0),original);
+ state.period=80;
+ for(const period of [20,21,80,240,900,2400]){
+   state.period=period;
+   for(let i=0;i<40;i++){
+     const plan=routeFor(i);
+     assert.equal(plan.length,8);assert.equal(plan.at(-1).end,period);
+     assert.equal(new Set(plan.map(s=>s.name)).size,8);
+     for(const scene of plan){
+       assert(scene.start<scene.end);
+       assert.equal(passageAt(i*period+scene.start).name,scene.name);
+     }
+   }
+ }
+ state.period=80;
+ assert.notDeepEqual(routeFor(0).map(s=>s.start),routeFor(1).map(s=>s.start));
+ await play();
+ for(let i=1;i<=95;i++){
+   ctx.currentTime=started+4*i;tick();
+   assert(![...active].some(s=>!s.owner?.buffer||(s.owner.mute&&(s!==s.owner.source||s.owner.fader.gain.value!==0))));
+   // Drop completed nodes in the mock just as the audio thread does.
+   for(const s of active)if(s!==s.owner.source)s.stop();
+ }
+ assert.deepEqual(tracks[5].buffer.getChannelData(0),original);
+ compareDry=true;mix();assert.equal(tracks[5].realm.out.gain.value,0);
+ assert.equal(tracks[5].layer.gain.value,1);compareDry=false;mix();
+ other.world=4;mix();assert.equal(tracks[5].realm.focus.gain.value,0);
+ other.world=5;mix();halt();assert.equal(active.size,0);
+ await restore(packSession());assert(inOdyssey());
+ console.log('Odyssey · old project, eight scenes, 240 routes, mute, bypass, source and project round trip passed');
+ backing='studio';resetOther();
  await restore(realmProject);assert.equal(backing,'other');assert.equal(other.world,4);
  assert(!compareDry);assert.equal(other.amount,86);
  await capture();assert.equal(fixed.frames,ctx.sampleRate*32);

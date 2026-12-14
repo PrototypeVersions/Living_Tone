@@ -4,6 +4,15 @@
 
 Aftertone is a guitar instrument for Chrome. Play into it, leave a little space, and listen for another voice picking up the rhythm of your phrase. All audio and preset processing happens in the tab. There are no external scripts, cloud uploads or account requirements.
 
+## Odyssey · play an existing project
+
+[Open Odyssey](https://prototypeversions.github.io/Living_Tone/?mode=odyssey) · [Run silent audio checks](https://prototypeversions.github.io/Living_Tone/tests/otherworlds.html)
+
+1. Click **Open in Odyssey** and select a saved `.aftertone` project with one or more takes. Press **Play**. The browser reads the original layers locally and keeps their timing, gain, mute, pan and solo settings. You can leave the TMP disconnected. A mixed WebM is a single audio file and cannot restore separate layers.
+2. The first 80 bars at 60 BPM last 5 minutes 20 seconds. First light opens with the guitar. Undertow brings in low swells. Prisms scatters short notes. Still water leaves room for the reverb to decay. Recollection features one player before Slow waves and Open sky build the choir. Return brings back the original phrasing. Leave it playing for a different route on the next pass.
+3. **Hear original** bypasses the arrangement. Select **Ascension** in Otherworlds to go back to that sound. **Sessions → Open project** always restores the saved mode. Use **Save project** for a separate editable copy or **Record mix** to capture playback.
+4. Each passage follows a reproducible score. Stop and restart to hear the same opening. The next arc changes its interior sequence, durations, and lead roles according to its index. Changing the bar count alters the pace. Short samples play once with tapered edges. Longer clouds use overlapping resynthesized spectra. The memory passages choose ringing material from the first 16 source bars at the current playback rate, including a soft fifth against a single featured voice. No generated accompaniment is mixed into playback.
+
 ## Otherworlds · Slow Drift
 
 [Open the guided experiment](https://prototypeversions.github.io/Living_Tone/?mode=otherworlds) · [Run silent audio checks](https://prototypeversions.github.io/Living_Tone/tests/otherworlds.html)

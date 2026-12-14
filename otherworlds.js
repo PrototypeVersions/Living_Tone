@@ -5,13 +5,14 @@ const realms=[
  ['Gravity','Slow octave descents and a low, reversed undertow.'],
  ['Mirage','Small pieces of a phrase scatter across the stereo field.'],
  ['Erosion','The tape buckles, loses detail, then gathers itself again.'],
- ['Ascension','A long climb from low shadows to a bright choir, then quiet.']
+ ['Ascension','A long climb from low shadows to a bright choir, then quiet.'],
+ ['Odyssey','Your guitar moves through eight scenes. Each new journey changes the order, pacing and featured layers.']
 ];
 let other,compareDry=false;
 function resetOther(data){
  other={world:0,amount:80,hall:56};
  for(const k of Object.keys(other)){
-   if(Number.isInteger(data?.[k]))other[k]=clamp(data[k],0,k==='world'?4:100);
+   if(Number.isInteger(data?.[k]))other[k]=clamp(data[k],0,k==='world'?realms.length-1:100);
  }
  compareDry=false;
 }
@@ -47,7 +48,7 @@ function transform(re,im,inverse=false){
  }
  if(inverse)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n}
 }
-function freezeFrame(buf,win,r,at,span){
+function freezeFrame(buf,win,r,at,span,frames=9){
  const sr=buf.sampleRate,n=sr>=64000?16384:sr>=32000?8192:4096,hop=n>>1;
  const a=buf.getChannelData(0),x=new Float64Array(n),y=new Float64Array(n);
  const mag=new Float64Array(hop),taper=new Float64Array(n);
@@ -73,8 +74,8 @@ function freezeFrame(buf,win,r,at,span){
      if(hz>49&&hz<7100)mag[j]+=.6*Math.hypot(x[j],y[j])/(1+(hz/3200)**2);
    }
  }
- const out=ctx.createBuffer(1,hop*9,sr),s=out.getChannelData(0);
- for(let frame=0;frame<9;frame++){
+ const out=ctx.createBuffer(1,hop*frames,sr),s=out.getChannelData(0);
+ for(let frame=0;frame<frames;frame++){
    x[0]=y[0]=x[hop]=y[hop]=0;
    for(let j=1;j<hop;j++){
      const phase=r()*Math.PI*2;
@@ -96,7 +97,8 @@ function otherPath(t){
  tone.frequency.value=2700;tone.Q.value=.38;
  tap.connect(tone);tone.connect(regen);tone.connect(gain(out,.43));
  const inlet=gain(out);inlet.connect(tap);
- return t.realm={out,tap,tone,regen,inlet};
+ const focus=gain(out,0);
+ return t.realm={out,tap,tone,regen,inlet,focus};
 }
 function releaseRealm(t){
  if(!t.realm)return;
@@ -107,12 +109,19 @@ function realmLevel(t){
  if(!t.realm)return;
  const depth=compareDry?0:other.amount/100;
  smooth(t.realm.out.gain,depth,.09);
- smooth(t.layer.gain,1-depth*.94,.09);
+ // In Odyssey the foreground is a separate, automated send, so adjusting
+ // a track or comparing the original never rewrites its scheduled dynamics.
+ if(!inOdyssey()){
+   t.realm.focus.gain.cancelScheduledValues(ctx.currentTime);
+   smooth(t.realm.focus.gain,0,.18);
+   smooth(t.realm.tone.frequency,2700,.2);
+ }
+ smooth(t.layer.gain,inOdyssey()?(1-depth)**2:1-depth*.94,.09);
 }
-function otherVoice(t,buffer,at,rate,dur,vol,side,attack=.36,wow=0){
+function otherVoice(t,buffer,at,rate,dur,vol,side,attack=.36,wow=0,repeat=true){
  if(vol<.001||dur<.025)return;
  const s=eventSource(ctx.createBufferSource(),t),p=ctx.createStereoPanner(),env=gain(p,0);
- s.buffer=buffer;s.loop=true;s.playbackRate.value=rate;
+ s.buffer=buffer;s.loop=repeat;s.playbackRate.value=rate;
  p.pan.value=side;p.connect(t.realm.inlet);s.connect(env);
  if(wow){
    const speed=s.playbackRate;speed.setValueAtTime(rate,at);
@@ -145,6 +154,7 @@ function otherEnergy(bar){
 }
 function scheduleOther(bar,time,only=null){
  const all=tracks.slice(4).filter(t=>t.source&&!silent(t)),b=secBar(),world=other.world;
+ if(inOdyssey())return scheduleOdyssey(bar,time,all,only);
  const e=otherEnergy(bar),r=randomSeed(7387+bar*51473+world*971);
  ascentRoom.send.gain.setTargetAtTime(.39+.53*e,time,.65);
  for(const [i,t] of all.entries()){

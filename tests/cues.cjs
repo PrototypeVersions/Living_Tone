@@ -1,7 +1,7 @@
 // The guide must complete a full phrase both during capture and immediately
 // after the worklet hands playback back to the running transport.
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
-const scripts=['music.js','loops.js','audio.js','ascent.js','otherworlds.js','recording-ui.js'];
+const scripts=['music.js','loops.js','audio.js','ascent.js','otherworlds.js','odyssey.js','recording-ui.js'];
 const code=scripts.map(p=>fs.readFileSync(__dirname+'/../'+p,'utf8')).join('\n');
 const events={},elements={};
 function element(){

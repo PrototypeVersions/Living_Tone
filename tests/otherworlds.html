@@ -2,8 +2,8 @@
 <style>body{background:#101415;color:#e2ece9;font:16px/1.6 system-ui;max-width:48rem;margin:8vh auto;padding:1em}a{color:#b6e8e1}pre{white-space:pre-wrap}</style>
 <a href="../?mode=otherworlds">Open Otherworlds</a><h1>Otherworlds audio checks</h1>
 <p>Silent offline renders of a synthetic plucked arpeggio. No microphone, speakers, MIDI or personal files.</p><pre>Rendering…&#10;</pre>
-<script src="../music.js?v=5d76b566f9"></script><script src="../loops.js?v=20b1111424"></script><script src="../audio.js?v=d73d2b8e0a"></script>
-<script src="../ascent.js?v=e4bed304df"></script><script src="../otherworlds.js?v=3cf016b7ca"></script>
+<script src="../music.js?v=5d76b566f9"></script><script src="../loops.js?v=20b1111424"></script><script src="../audio.js?v=7b3e5739dd"></script>
+<script src="../ascent.js?v=e4bed304df"></script><script src="../otherworlds.js?v=4e9a0c1781"></script><script src="../odyssey.js?v=03c881db73"></script>
 <script>
 const report=s=>document.querySelector('pre').textContent+=s+'\n';
 function renderTracks(){}
@@ -36,14 +36,52 @@ async function checkWorld(world,mute=false,bypass=false){
  if(!mute&&!bypass&&!b.some((v,i)=>Math.abs(v-a[i])>.001))throw Error('Stereo image missing');
  return a;
 }
+// Model the three Slow Drift takes: arpeggios, a sparse lead and harmonics.
+// Render one full 80-bar journey plus the start of the second, in silence.
+async function checkJourney(){
+ const sr=16000,bars=96;
+ backing='other';state.bpm=60;state.period=80;ascentRoom=null;resetOther({world:ODYSSEY,amount:90,hall:90});
+ ctx=new OfflineAudioContext(2,sr*4*bars,sr);playing=false;active.clear();
+ master=gain(ctx.destination);limiter=ctx.createDynamicsCompressor();
+ limiter.threshold.value=-11;limiter.knee.value=7;limiter.ratio.value=10;limiter.attack.value=.004;limiter.release.value=.24;
+ limiter.connect(master);bus=gain(limiter);wet=gain(master,0);delay=ctx.createDelay(2);
+ tracks=voices.map(name=>({name,volume:70}));
+ const parts=[[[82,196,247,330,247,196],[131,196,247,330,247,196],[98,196,247,392,247,196],[147,220,294,330,294,220]],
+  [[659,null,null,null,784],[659],[784,null,null,null,659],[587]],
+  [392,494,392,294].map(n=>[null,null,null,null,n])];
+ for(const [j,part] of parts.entries()){
+   const input=new Float32Array(32*sr);
+   part.forEach((chord,k)=>chord.forEach((hz,beat)=>{
+     if(!hz)return;
+     for(let n=0;n<sr*3;n++){
+       const t=n/sr,p=2*Math.PI*t*hz;
+       input[(8*k+beat)*sr+n]+=.17*Math.min(1,t*150)*Math.exp(-2*t)*(Math.sin(p)+.25*Math.sin(2*p));
+     }
+   }));
+   addClip(input,sr,'Take '+j,{bars:8,anchor:0,volume:[70,54,106][j],boost:j===2?4:0});
+ }
+ playing=true;started=0;
+ for(const t of tracks.slice(4))startClip(t,0);
+ for(let i=0;i<bars;i++)schedule(i,i*4);
+ if([...active].some(s=>!s.owner?.buffer))throw Error('Guide leaked');
+ const output=await ctx.startRendering(),a=output.getChannelData(0),b=output.getChannelData(1);
+ const levels=routeFor(0).map(s=>stats(a.subarray(s.start*4*sr,s.end*4*sr)).rms);
+ report('Odyssey · RMS by scene '+levels.map(v=>v.toFixed(4)).join(' / '));
+ if(!levels.every(v=>v>0&&Number.isFinite(v))||Math.max(stats(a).peak,stats(b).peak)>=1)throw Error('Journey levels');
+ if(levels[3]>=levels[6]||levels[4]<.0002)throw Error('Missing contrast or recalled phrase');
+ if(!a.subarray(0,64*sr).some((v,i)=>Math.abs(v-a[320*sr+i])>.02))throw Error('Route repeated');
+ report('Three guitar parts · 96 bars · quiet passage, return, stereo levels and changing route passed.');
+}
 (async()=>{
  const original=await checkWorld(0,false,true),outputs=[original];
- for(let k=0;k<5;k++){
+ for(let k=0;k<realms.length;k++){
    const a=await checkWorld(k);
    for(const b of outputs)if(!a.some((v,i)=>Math.abs(v-b[i])>.005))throw Error('Matching renders');
    outputs.push(a);
  }
  await checkWorld(0,true);
+ await checkWorld(ODYSSEY,true);
+ await checkJourney();
  report('All Otherworlds checks passed.');
 })().catch(e=>report('Failed · '+e.message));
 </script></html>

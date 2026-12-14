@@ -30,6 +30,7 @@ function refreshRecorder(){
  showTone();
  const build=backing==='ascend',alt=backing==='other';
  $('otherPanel').hidden=!alt;
+ $('passage').hidden=!inOdyssey();
  $('otherGuideLabel').hidden=!alt;
  $('otherGuide').value=otherGuide;
  $('guideInfo').hidden=!alt||otherGuide==='quiet';
@@ -51,6 +52,7 @@ function refreshRecorder(){
  showSteps(-1);
  $('cueStyle').value=takeGuide;$('cueStyle').disabled=locked;
  $('perform').hidden=!fixed;$('takeLine').hidden=!fixed;
+ if($('openJourney'))$('openJourney').disabled=locked;
  document.body.classList.toggle('tracking',!!fixed);
  if(fixed){document.body.classList.remove('focus');$('scene').scrollIntoView({block:'nearest'})}
  $('focus').disabled=!!fixed;$('focus').innerHTML=icon(document.body.classList.contains('focus')?'shrink':'expand');
@@ -238,7 +240,9 @@ function footPanel(){
 $('modal').addEventListener('close',()=>{if(learning)disconnectFoot()});
 bind('pedal',footPanel);
 bind('fullMix',()=>{$('backing').value='studio';$('backing').dispatchEvent(new Event('change'))});
-if(new URLSearchParams(location.search).get('mode')==='otherworlds'){
+const entryMode=new URLSearchParams(location.search).get('mode');
+if(entryMode==='otherworlds'||entryMode==='odyssey'){
+ if(entryMode==='odyssey')resetOther({world:ODYSSEY,amount:90,hall:80});
  backing='other';state.root=4;state.bpm=60;state.period=80;loopBars=8;
  renderScene();
 }else if(new URLSearchParams(location.search).get('mode')==='ascend'){
@@ -317,24 +321,56 @@ function realmUI(){
  $('realm').innerHTML=realms.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('');
  $('realm').value=other.world;$('realm').disabled=!!(fixed||take);
  $('realmNote').textContent=realms[other.world][1];
+ if(inOdyssey())$('realmNote').textContent=tracks.length===4?'Open a project or record a take to begin.':realms[other.world][1];
  $('realmControls').replaceChildren(...['amount','hall'].map((k,i)=>
    control('realm-'+k,['Transformation','Hall'][i],other[k],v=>{other[k]=v;mix()})));
  $('compare').setAttribute('aria-pressed',String(compareDry));
  $('compare').textContent=compareDry?'Return to '+realms[other.world][0]:'Hear original';
- $('realmHelp').textContent='Change sounds while the take loops. The next bar starts the transition. Your original recording stays intact.';
+ $('realmHelp').textContent=inOdyssey()?'Press Play and let the scenes unfold. Record mix saves the performance. Stop returns to the beginning.':'Change sounds while the take loops. The next bar starts the transition. Your original recording stays intact.';
 }
 function selectRealm(i){
  if(fixed||take)return;
- other.world=i;compareDry=false;realmUI();mix();drawArc(elapsed()/secBar());
+ other.world=i;compareDry=false;realmUI();mix();
+ if(tracks.length===4)renderTracks();
+ drawArc(elapsed()/secBar());
 }
 bind('realm',e=>{selectRealm(Number(e.target.value));e.target.blur()},'change');
 bind('compare',()=>{compareDry=!compareDry;realmUI();mix()});
 function drawRealm(pos){
  const fraction=pos/state.period%1,count=tracks.slice(4).filter(t=>!silent(t)).length;
- const label=!count?(tracks.length===4?'Awaiting guitar':'All takes muted'):compareDry?'Original':('Bar '+(1+Math.floor(fraction*state.period))+' · '+timeText(state.period*secBar()));
+ const journey=inOdyssey()?passageAt(pos):null;
+ const caption=$('passage');
+ caption.hidden=!journey||!count;
+ if(!caption.hidden){
+   const text=compareDry?'Original':'Scene '+(journey.index+1)+' · '+journey.title;
+   if(caption.textContent!==text)caption.textContent=text;
+ }
+ const label=!count?(tracks.length===4?'Awaiting guitar':'All takes muted'):compareDry?'Original':journey?
+   (journey.index+1)+' / 8 · '+journey.title:('Bar '+(1+Math.floor(fraction*state.period))+' · '+timeText(state.period*secBar()));
  if($('stage').textContent!==label){$('stage').textContent=label;$('ticks').innerHTML=''}
  const g=$('orbit').getContext('2d');
  g.clearRect(0,0,680,144);
+ if(journey){
+   const plan=routeFor(journey.round);
+   for(const item of plan){
+     const start=680*item.start/state.period,end=680*item.end/state.period;
+     const live=item.name===journey.name;
+     g.fillStyle=live?'#98e2d924':'#ffffff08';
+     g.fillRect(start,4,Math.max(1,end-start-3),136);
+   }
+   if(!plan.heights)plan.heights=Array.from({length:171},(_,i)=>
+     passageAt((journey.round+Math.min(.99999,i/170))*state.period).energy);
+   for(let j=-4;j<=4;j++){
+     g.beginPath();
+     for(let x=0;x<=680;x+=4){
+       const h=plan.heights[x/4];
+       g.lineTo(x,128-h*104+j*(1+h*3)*Math.cos(x*.047+j*.09-pos*.17));
+     }
+     g.strokeStyle='#9de1d984';g.lineWidth=1.5;g.stroke();
+   }
+   g.fillStyle='#f7deb2';g.fillRect(fraction*676,4,3,136);
+   return;
+ }
  for(let j=0;j<13;j++){
    g.beginPath();
    for(let x=0;x<=680;x+=4){

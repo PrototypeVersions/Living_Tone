@@ -92,6 +92,7 @@ function startClip(t,time,position=0,bridge=null){
  if(t.bars)position=gridOffset(t,time-started);
  s.playbackRate.value=rate;s.loop=true;
  if(bridge)handoff(bridge,s,time);else s.connect(t.layer);
+ if(backing==='other')s.connect(t.realm.focus);
  t.source=s;t.origin=time-position;
  s.start(time,(position*rate)%s.buffer.duration);
 }

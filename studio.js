@@ -108,7 +108,10 @@ function renderTracks(){
  if(backing==='other'&&tracks.length===4){
    const intro=document.createElement('div');intro.className='firstTake';
    intro.innerHTML=driftGuide()?'<b>Em &nbsp; → &nbsp; Cmaj7 &nbsp; → &nbsp; G &nbsp; → &nbsp; Dsus2</b><p>Press Play to rehearse the fretboard. Stop, connect your guitar input, then press R. After four clicks, follow the white dot.</p>':'<b>Start with a recording</b><p>Import a take or connect your input and press R. Leave space for the notes to ring.</p>';
-   if(driftGuide()){
+   if(inOdyssey()){
+     intro.innerHTML='<b>Listen to your saved layers</b><p>Choose your .aftertone project. Your takes and mixer settings carry over. No guitar connection needed.</p><button class="solid" id="openJourney">Open in Odyssey</button>';
+     intro.querySelector('button').onclick=()=>{if(!fixed&&!take)$('journeyFile').click()};
+   }else if(driftGuide()){
      const sheet=document.createElement('button');sheet.className='outline';sheet.textContent='Show chord diagrams';
      sheet.onclick=()=>{if(!fixed)driftSheet()};
      intro.append(sheet);
@@ -174,8 +177,8 @@ async function change(id,root=worlds[id].key,bpm=worlds[id].bpm){
 }
 bind('play',()=>playing?halt(false):play());
 bind('stop',()=>halt());
-bind('prev',()=>backing==='other'?selectRealm((other.world+4)%5):change((state.id+4)%5));
-bind('next',()=>backing==='other'?selectRealm((other.world+1)%5):change((state.id+1)%5));
+bind('prev',()=>backing==='other'?selectRealm((other.world+realms.length-1)%realms.length):change((state.id+4)%5));
+bind('next',()=>backing==='other'?selectRealm((other.world+1)%realms.length):change((state.id+1)%5));
 bind('choose',()=>choose());bind('tempo',()=>tuning());bind('key',()=>tuning());
 bind('auto',()=>{state.auto=!state.auto;$('auto').setAttribute('aria-checked',String(state.auto));if(!state.auto){if(follow)stopMotion();tracks.forEach(t=>{if(t.layer){for(const [p,v] of [[t.layer.gain,1],[t.pan.pan,(t.balance||0)/100],[t.filter.frequency,13500]]){p.cancelScheduledValues(ctx.currentTime);smooth(p,v,.2)}}})}});
 bind('period',()=>periodPanel());bind('focus',()=>{$('focus').innerHTML=icon(document.body.classList.toggle('focus')?'shrink':'expand')});
