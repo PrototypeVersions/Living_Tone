@@ -4,7 +4,7 @@
 <a href="../">Return to Aftertone</a><h1>Recording checks</h1>
 <p>Silent in-memory tests of the audio processor and practice backing. The input is a generated signal. No microphone, speakers, MIDI or file access.</p>
 <pre id="results"></pre>
-<script src="../music.js?v=5d76b566f9"></script><script src="../loops.js?v=7ed3cee24f"></script><script src="../audio.js?v=cdedd131fc"></script>
+<script src="../music.js?v=5d76b566f9"></script><script src="../loops.js?v=20b1111424"></script><script src="../audio.js?v=d73d2b8e0a"></script>
 <script src="../ascent.js?v=e4bed304df"></script>
 <script src="../otherworlds.js?v=3cf016b7ca"></script>
 <script>
@@ -40,5 +40,33 @@ async function rhythm(){
  check([0,1,2,3].every(i=>region(i*secBar()/4,.07).peak>.02&&region(i*secBar()/4+.1,.2).peak===0),'Four clicks before the first bar');
  check(Array.from({length:8},(_,i)=>region((i+1)*secBar(),.25).peak).every(p=>p>.03&&p<1),'All eight bass and drum downbeats are audible and below full scale');
 }
-recording().then(rhythm).then(()=>report('All recording checks passed.')).catch(e=>report('Failed · '+e.message));
+async function otherBand(){
+ const sr=24000;
+ state.root=4;state.bpm=60;backing='other';tracks=voices.map(name=>({name}));
+ const p=fixed=loopPlan(.01,null,state.bpm,8,sr);
+ ctx=new OfflineAudioContext(2,p.first+p.frames+sr,sr);
+ setupGuides();guideLevels();
+ // Monitor feeds both ears. Route the worklet to the right only so the left
+ // channel must contain the band alone and go silent on the next downbeat.
+ const url=URL.createObjectURL(new Blob(['(',registerLoopCapture.toString(),')()'],{type:'text/javascript'}));
+ try{await ctx.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+ const node=new AudioWorkletNode(ctx,'aftertone-loop',{outputChannelCount:[1],processorOptions:p});
+ const received=new Promise(resolve=>node.port.onmessage=e=>resolve(e.data));
+ const source=ctx.createBufferSource(),buf=ctx.createBuffer(1,ctx.length,sr),a=buf.getChannelData(0);
+ for(let i=0;i<a.length;i++)a[i]=.13*Math.sin(.071*i);
+ const stereo=ctx.createChannelMerger(2);stereo.connect(ctx.destination);
+ source.buffer=buf;source.connect(node);node.connect(stereo,0,1);source.start();
+ ascentRoom={send:ctx.createGain()};
+ for(let i=0;i<4;i++)clickBeat(p.start-4+i,i===0);
+ for(let i=0;i<=8;i++)schedule(i,p.start+4*i);
+ const output=await ctx.startRendering(),left=output.getChannelData(0),right=output.getChannelData(1);
+ const result=await Promise.race([received,new Promise((_,reject)=>setTimeout(()=>reject(Error('No recording received')),4000))]);
+ if(result.error)throw Error(result.error);
+ const end=p.first+p.frames;
+ check(result.samples.length===32*sr&&result.samples.every((v,i)=>v===a[i+p.first]),'Otherworlds · every guitar sample intact with the guide playing');
+ check(Array.from({length:32},(_,i)=>stats(left.subarray(p.first+i*sr,p.first+i*sr+2400)).peak).every(v=>v>.003&&v<1),'Otherworlds · audible guide on all 32 beats');
+ check(left.subarray(end).every(v=>v===0),'Otherworlds · rhythm section silent at the first loop boundary');
+ check(right.subarray(end+512).every((v,i)=>v===a[p.first+512+i]),'Otherworlds · first repeat contains just the source');
+}
+recording().then(rhythm).then(otherBand).then(()=>report('All recording checks passed.')).catch(e=>report('Failed · '+e.message));
 </script></html>

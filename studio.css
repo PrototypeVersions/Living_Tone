@@ -243,6 +243,12 @@ body.focus .recorder{display:none}
 .firstTake{padding:24px}
 .firstTake b{font-size:clamp(16px,2vw,21px);color:#c6eeea}
 .firstTake p{max-width:54ch;margin-bottom:0}
+.firstTake button{margin-top:14px;font-size:13px;padding:7px 12px}
+#guideInfo{font-size:12px;color:#bcbfc4;line-height:1.5;margin-top:7px}
+@media(min-width:1170px){
+ .recorder:has(#otherGuideLabel:not([hidden])){flex-wrap:wrap;row-gap:0}
+ #guideInfo{flex-basis:100%}
+}
 .driftSheet{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .driftSheet section{border:1px solid var(--edge);background:#101012;border-radius:10px;padding:9px}
 .driftSheet small{float:right}

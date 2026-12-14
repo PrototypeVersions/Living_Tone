@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0b0c">
 <title>Aftertone · Guitar studio</title>
-<link rel="stylesheet" href="studio.css?v=42eb62b617">
+<link rel="stylesheet" href="studio.css?v=0a445e9564">
 </head>
 <body>
 <header><div class="wrap top">
@@ -41,10 +41,12 @@
   <div class="settings">
     <label>Backing <select id="backing"><option value="studio">Full studio</option><option value="rhythm">Bass &amp; drums</option><option value="click">Click only</option><option value="quiet">No backing</option><option value="ascend">Ascend · guitar only</option><option value="other">Otherworlds</option></select></label>
     <label>Take <select id="duration"><option value="2">2 bars</option><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option><option value="0">Free</option></select></label>
+    <label id="otherGuideLabel" hidden>Guide <select id="otherGuide" aria-describedby="guideInfo"><option value="rhythm">Bass &amp; drums</option><option value="click">Click only</option><option value="quiet">Off</option></select></label>
     <label id="guideLabel">Cue <select id="cueStyle"><option value="chords">Chords</option><option value="melody">Melody</option><option value="swell">Swell</option></select></label>
     <button id="pedal" class="outline" data-icon="plug">Footswitch</button>
   </div>
   <div class="pulse"><div id="beatDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><strong id="harmony"></strong><span id="recHint"></span></div>
+  <div id="guideInfo" hidden>Guide plays during practice and recording only. Use headphones and select your guitar input.</div>
   <div id="noteSteps" hidden aria-label="Melody order"></div>
   <div id="takeLine" hidden><div></div></div>
 </section>
@@ -91,6 +93,6 @@
 <dialog id="modal"><div class="flex"><h2 id="heading"></h2><button id="close" class="icon" data-icon="x" aria-label="Close"></button></div><div id="content"></div></dialog>
 <div id="notice" role="status"></div>
 <input hidden type="file" id="files" accept="audio/*" multiple>
-<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=691bd6ab6a"></script><script src="landscape.js?v=173aaa2492"></script><script src="loops.js?v=7ed3cee24f"></script><script src="audio.js?v=cdedd131fc"></script><script src="ascent.js?v=e4bed304df"></script><script src="otherworlds.js?v=3cf016b7ca"></script><script src="studio.js?v=354f807092"></script><script src="panels.js?v=455630c9d2"></script>
-<script src="rig.js?v=6a70c3d728"></script><script src="recording-ui.js?v=87ce568d58"></script>
+<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=691bd6ab6a"></script><script src="landscape.js?v=173aaa2492"></script><script src="loops.js?v=20b1111424"></script><script src="audio.js?v=d73d2b8e0a"></script><script src="ascent.js?v=e4bed304df"></script><script src="otherworlds.js?v=3cf016b7ca"></script><script src="studio.js?v=146be6d6fd"></script><script src="panels.js?v=455630c9d2"></script>
+<script src="rig.js?v=6a70c3d728"></script><script src="recording-ui.js?v=68221c2f93"></script>
 </body></html>

@@ -78,6 +78,7 @@ function dropCapture(p){
 function cancelFixed(message='Take cancelled'){
  const p=fixed;if(!p)return;
  fixed=null;
+ if(backing==='other')stopOtherGuide();
  for(const click of p.clicks){click.env.disconnect();click.osc.stop()}
  dropCapture(p);inputUI();toast(message);
 }
@@ -117,6 +118,7 @@ async function startFixed(){
    const p=loopPlan(ctx.currentTime,playing?started:null,state.bpm,loopBars,ctx.sampleRate);
    p.input=inputNode;p.clicks=[];
    p.node=new AudioWorkletNode(ctx,'aftertone-loop',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{first:p.first,frames:p.frames}});
+   if(backing==='other')stopOtherGuide();
    fixed=p;
    p.monitor=gain(bus,tracks.some(t=>t.solo&&(backing==='studio'||t.buffer))?0:.82);
    p.node.port.onmessage=({data})=>finishFixed(p,data);
@@ -139,7 +141,7 @@ function checkLoop(){
 }
 
 // Separate monitor sends never touch the recorder, project PCM or mix export.
-let backing='studio',kitBus,clickBus,noiseBuffer;
+let backing='studio',otherGuide='rhythm',kitBus,clickBus,noiseBuffer;
 function setupGuides(){
  kitBus=gain(ctx.destination,0);clickBus=gain(ctx.destination,0);
  const random=randomSeed(1359);
@@ -149,8 +151,9 @@ function setupGuides(){
 }
 function guideLevels(){
  const v=muted?0:state.volume/100;
- if(kitBus)smooth(kitBus.gain,backing==='rhythm'?v:0,.012);
- if(clickBus)smooth(clickBus.gain,backing==='click'?v:0,.012);
+ const mode=backing==='other'?otherGuide:backing;
+ if(kitBus)smooth(kitBus.gain,mode==='rhythm'?v:0,.012);
+ if(clickBus)smooth(clickBus.gain,mode==='click'?v:0,.012);
 }
 function chordAt(bar){
  const seq=worlds[state.id].chords,d=seq[Math.floor(bar/2)%seq.length];
@@ -168,11 +171,26 @@ function rhythmScore(bar){
  if(bar%2===0)parts.push(['hat',0,0,.29,.072]);
  return parts;
 }
+// Stop queued rehearsal beats before a count-in or a cancelled take.
+// Guide sources have their own destination and never feed a guitar effect.
+function stopOtherGuide(){
+ for(const s of active)if(s.otherGuide){s.stop();s.disconnect();active.delete(s)}
+}
+function guideSource(source){
+ source.otherGuide=backing==='other';
+ return eventSource(source,null);
+}
+function otherGuideBar(bar){
+ // The scheduler looks ahead into the first playback bar while the worklet
+ // still holds the take. Gate on the bar number, not the end message.
+ if(fixed)return bar>=fixed.index&&bar<fixed.index+fixed.bars;
+ return !!take||(tracks.length===4&&driftGuide());
+}
 function scheduleGuides(bar,at){
  if(!kitBus)return;
  const beat=secBar()/4;
  for(let i=0;i<4;i++){
-   const time=at+i*beat,osc=eventSource(ctx.createOscillator(),null),env=gain(clickBus,0);
+   const time=at+i*beat,osc=guideSource(ctx.createOscillator()),env=gain(clickBus,0);
    osc.frequency.value=i?880:1320;osc.connect(env);env.gain.setValueAtTime(0,time);
    env.gain.linearRampToValueAtTime(i?.092:.145,time+.002);env.gain.exponentialRampToValueAtTime(.0001,time+.054);
    osc.start(time);osc.stop(time+.06);
@@ -184,7 +202,7 @@ function scheduleGuides(bar,at){
    if(kind==='bass')v.linearRampToValueAtTime(volume*.56,time+dur*.67);
    v.exponentialRampToValueAtTime(.00001,time+dur);
    if(kind==='bass'||kind==='kick'){
-     const osc=eventSource(ctx.createOscillator(),null);
+     const osc=guideSource(ctx.createOscillator());
      if(kind==='bass'){
        osc.type='triangle';osc.frequency.value=440*2**((n-69)/12);
      }else{
@@ -192,7 +210,7 @@ function scheduleGuides(bar,at){
      }
      osc.connect(env);osc.start(time);osc.stop(time+dur+.01);
    }else{
-     const s=eventSource(ctx.createBufferSource(),null),f=ctx.createBiquadFilter();
+     const s=guideSource(ctx.createBufferSource()),f=ctx.createBiquadFilter();
      f.type=kind==='hat'?'highpass':'bandpass';f.frequency.value=kind==='hat'?6850:1620;f.Q.value=kind==='hat'?.5:.85;
      s.buffer=noiseBuffer;s.connect(f);f.connect(env);s.start(time);s.stop(time+dur+.01);
    }

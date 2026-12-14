@@ -30,6 +30,9 @@ function refreshRecorder(){
  showTone();
  const build=backing==='ascend',alt=backing==='other';
  $('otherPanel').hidden=!alt;
+ $('otherGuideLabel').hidden=!alt;
+ $('otherGuide').value=otherGuide;
+ $('guideInfo').hidden=!alt||otherGuide==='quiet';
  if(alt)realmUI();
  else{$('title').textContent=worlds[state.id].name;$('genre').textContent=worlds[state.id].feel}
  $('ascentPanel').hidden=$('arcTools').hidden=!build;
@@ -155,6 +158,11 @@ function showCount(){
 }
 bind('duration',e=>{loopBars=Number(e.target.value);setPhraseStart();e.target.blur();refreshRecorder()},'change');
 bind('cueStyle',e=>{takeGuide=e.target.value;setPhraseStart();e.target.blur();refreshRecorder()},'change');
+bind('otherGuide',e=>{
+ otherGuide=e.target.value;e.target.blur();
+ $('guideInfo').hidden=backing!=='other'||otherGuide==='quiet';
+ guideLevels();
+},'change');
 bind('backing',async e=>{
  const mode=e.target.value;e.target.blur();
  if(fixed||take||pendingRecord){e.target.value=backing;return}
@@ -302,7 +310,7 @@ bind('skipArc',async()=>{
 function driftSheet(){
  const cards=driftChords.map(([name,rows,digits,bass])=>
    '<section><b>'+name+'</b><small>Start on '+stringNames[bass]+'</small>'+chordSVG(rows,digits,-1,3)+'</section>').join('');
- panel('Slow Drift · Play guide','<p>Standard tuning. Hold each chord for eight beats. High e is on top. 1 is index, 2 middle and 3 ring. Circles are open strings. Skip unmarked strings.</p><div class="driftSheet">'+cards+'</div><p>Pick the starting string, then G, B, high e, B, G. Let it ring for beats 7 and 8. Play softly with a fingertip for a gentler attack.</p><p>Use headphones. Connect your guitar input separately from MIDI. Press R once for a four-click count-in. At 60 BPM an eight-bar take lasts 32 seconds.</p>');
+ panel('Slow Drift · Play guide','<p>Standard tuning. Hold each chord for eight beats. High e is on top. 1 is index, 2 middle and 3 ring. Circles are open strings. Skip unmarked strings.</p><div class="driftSheet">'+cards+'</div><p>Pick the starting string, then G, B, high e, B, G. Let it ring for beats 7 and 8. Play softly with a fingertip for a gentler attack.</p><p>A short drum fill signals the next chord when Bass &amp; drums is selected. The guide stays out of your take and mix. Use headphones and select the guitar input separately from MIDI. Press R once for a four-click count-in. At 60 BPM an eight-bar take lasts 32 seconds.</p>');
 }
 function realmUI(){
  $('title').textContent=realms[other.world][0];$('genre').textContent='Otherworlds';

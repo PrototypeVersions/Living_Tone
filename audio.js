@@ -109,9 +109,7 @@ function echo(t,bar,time,energy,r){
 }
 function schedule(bar,time){
  if(backing==='other'){
-   // Practice clicks go straight to headphones and stop at the loop boundary.
-   if(fixed&&bar>=fixed.index&&bar<fixed.index+fixed.bars)
-     for(let k=0;k<4;k++)fixed.clicks.push(clickBeat(time+k*secBar()/4,k===0));
+   if(otherGuideBar(bar))scheduleGuides(bar,time);
    return scheduleOther(bar,time);
  }
  if(backing==='ascend')return scheduleAscent(bar,time);
@@ -203,6 +201,7 @@ function addClip(a,sr,name,opts={},bridge=null){
  const edge=Math.min(Math.round(.008*sr),a.length>>2),pcm=buffer.getChannelData(0);
  for(let i=0;i<edge;i++){pcm[i]*=i/edge;pcm[a.length-1-i]*=i/edge}
  const t={name,buffer,rate:1,volume:78,boost:0,balance:0,...opts,...measured,best:phrases(a,sr,secBar())};
+ if(backing==='other'&&!fixed&&!take)stopOtherGuide();
  tracks.push(t);connect(t);mix();
  if(playing){
    if(backing==='ascend')t.layer.gain.value=.26;
@@ -246,6 +245,7 @@ function disarm(){
 }
 function flatten(arr,n){let a=new Float32Array(n),i=0;for(const x of arr){a.set(x,i);i+=x.length}return a}
 function finishTake(){
+ if(backing==='other')stopOtherGuide();
  const samples=flatten(take,takeSize);take=null;inputUI();
  try{const t=addClip(samples,ctx.sampleRate,'Guitar '+(tracks.length-3));if(!playing)play().catch(fail);if(t.buffer.duration>secBar()*3)layerPanel(t)}catch(err){fail(err)}
 }
@@ -260,7 +260,12 @@ async function capture(){
  if(!liveStream)return inputs(true);
  if(tracks.length>=16)throw Error('Remove an audio layer first.');
  if(loopBars)return startFixed();
- take=[];takeSize=0;inputUI();
+ if(backing==='other'&&!playing&&otherGuide!=='quiet'){
+   await init();
+   if(!liveStream||take)return;
+   take=[];takeSize=0;startTransport(ctx.currentTime+.07);
+ }else{take=[];takeSize=0}
+ inputUI();
 }
 async function recordMix(){
  if(recordingMix?.state==='recording'){recordingMix.stop();return}
