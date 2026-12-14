@@ -28,12 +28,15 @@ function showSteps(active){
 function refreshRecorder(){
  const locked=!!(fixed||take);
  showTone();
- const build=backing==='ascend';
+ const build=backing==='ascend',alt=backing==='other';
+ $('otherPanel').hidden=!alt;
+ if(alt)realmUI();
+ else{$('title').textContent=worlds[state.id].name;$('genre').textContent=worlds[state.id].feel}
  $('ascentPanel').hidden=$('arcTools').hidden=!build;
  if(build)ascentUI();
- $('chapter').hidden=backing!=='studio'&&!build;$('macros').hidden=backing!=='studio';$('auto').hidden=backing!=='studio';
- $('sideTitle').textContent=backing==='studio'?'Conductor':build?'Ascend':'Practice';
- $('practiceHelp').hidden=backing==='studio'||build;
+ $('chapter').hidden=backing!=='studio'&&!build&&!alt;$('macros').hidden=backing!=='studio';$('auto').hidden=backing!=='studio';
+ $('sideTitle').textContent=backing==='studio'?'Conductor':alt?'Otherworlds':build?'Ascend':'Practice';
+ $('practiceHelp').hidden=backing==='studio'||build||alt;
  $('backing').disabled=locked;
  $('duration').value=loopBars;$('duration').disabled=locked;
  $('backing').value=backing;
@@ -94,7 +97,11 @@ function showCue(p,dt,bar,beat){
    if(key!==lastCue)board=chordSVG(rows,rows,s,melody?6:10);
  }else{
    key=label+name;
-   if(key!==lastCue&&silver()){
+   if(key!==lastCue&&driftGuide()){
+     const i=Math.floor(bar/2)%4,[,rows,digits]=driftChords[i],pick=driftPick(i,(bar%2)*4+beat);
+     board=chordSVG(rows,digits,count?-1:pick,3);
+     detail=(count?'Hold the shape':pick<0?'Let ring':'Pick '+stringNames[pick])+'   ·   Next '+next.name;
+   }else if(key!==lastCue&&silver()){
      const [rows,digits]=shapes[Math.floor(bar/2)%4],pick=[2,1,0,-1,1,2,-1,-1][(bar%2)*4+beat];
      board=chordSVG(rows,digits,count?-1:pick,3);
      detail=(count?'Hold the shape':pick<0?'Let ring':'Pick '+stringNames[pick])+'   ·   Next '+next.name;
@@ -108,7 +115,7 @@ function showCue(p,dt,bar,beat){
 let lastCue='';
 function showCount(){
  const p=fixed,dt=p?ctx.currentTime-p.start:0;
- const preview=!p&&playing&&backing!=='studio'&&backing!=='ascend'&&silver()&&!take;
+ const preview=!p&&playing&&!take&&(driftGuide()?tracks.length===4:backing!=='studio'&&backing!=='ascend'&&backing!=='other'&&silver());
  if($('perform').hidden===!!(preview||p)){
    $('perform').hidden=!(preview||p);document.body.classList.toggle('tracking',!!(preview||p));
    lastCue='';
@@ -152,7 +159,8 @@ bind('backing',async e=>{
  const mode=e.target.value;e.target.blur();
  if(fixed||take||pendingRecord){e.target.value=backing;return}
  if(follow)stopMotion();
- const rewind=mode==='ascend'||backing==='ascend',resume=rewind&&playing;
+ const rewind=['ascend','other'].includes(mode)||['ascend','other'].includes(backing),resume=rewind&&playing;
+ compareDry=false;
  if(rewind){halt(true,false);resetArc()}
  backing=mode;
  for(const t of tracks){
@@ -164,7 +172,8 @@ bind('backing',async e=>{
  mix();renderTracks();refreshRecorder();
  if(rewind)drawArc(0);
  if(resume)await play();
- if(backing==='ascend')toast('Ascend · Only your recordings and imports play. Choose Rise or Wander.');
+ if(backing==='other')toast('Otherworlds · Select a sound while your guitar loops.');
+ else if(backing==='ascend')toast('Ascend · Only your recordings and imports play. Choose Rise or Wander.');
  else if(backing!=='studio')toast('Practice mode · Studio effects paused. Guide audio stays out of exports.');
 },'change');
 
@@ -221,7 +230,10 @@ function footPanel(){
 $('modal').addEventListener('close',()=>{if(learning)disconnectFoot()});
 bind('pedal',footPanel);
 bind('fullMix',()=>{$('backing').value='studio';$('backing').dispatchEvent(new Event('change'))});
-if(new URLSearchParams(location.search).get('mode')==='ascend'){
+if(new URLSearchParams(location.search).get('mode')==='otherworlds'){
+ backing='other';state.root=4;state.bpm=60;state.period=80;loopBars=8;
+ renderScene();
+}else if(new URLSearchParams(location.search).get('mode')==='ascend'){
  backing='ascend';
  if(new URLSearchParams(location.search).get('path')==='wander')ascent.path='wander';
  renderTracks();drawArc(0);
@@ -286,3 +298,44 @@ bind('skipArc',async()=>{
  arcHold=null;arcOffset=target*state.period-bar;
  if(!playing&&tracks.slice(4).some(t=>!silent(t)))await play();
 });
+
+function driftSheet(){
+ const cards=driftChords.map(([name,rows,digits,bass])=>
+   '<section><b>'+name+'</b><small>Start on '+stringNames[bass]+'</small>'+chordSVG(rows,digits,-1,3)+'</section>').join('');
+ panel('Slow Drift · Play guide','<p>Standard tuning. Hold each chord for eight beats. High e is on top. 1 is index, 2 middle and 3 ring. Circles are open strings. Skip unmarked strings.</p><div class="driftSheet">'+cards+'</div><p>Pick the starting string, then G, B, high e, B, G. Let it ring for beats 7 and 8. Play softly with a fingertip for a gentler attack.</p><p>Use headphones. Connect your guitar input separately from MIDI. Press R once for a four-click count-in. At 60 BPM an eight-bar take lasts 32 seconds.</p>');
+}
+function realmUI(){
+ $('title').textContent=realms[other.world][0];$('genre').textContent='Otherworlds';
+ $('realm').innerHTML=realms.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('');
+ $('realm').value=other.world;$('realm').disabled=!!(fixed||take);
+ $('realmNote').textContent=realms[other.world][1];
+ $('realmControls').replaceChildren(...['amount','hall'].map((k,i)=>
+   control('realm-'+k,['Transformation','Hall'][i],other[k],v=>{other[k]=v;mix()})));
+ $('compare').setAttribute('aria-pressed',String(compareDry));
+ $('compare').textContent=compareDry?'Return to '+realms[other.world][0]:'Hear original';
+ $('realmHelp').textContent='Change sounds while the take loops. The next bar starts the transition. Your original recording stays intact.';
+}
+function selectRealm(i){
+ if(fixed||take)return;
+ other.world=i;compareDry=false;realmUI();mix();drawArc(elapsed()/secBar());
+}
+bind('realm',e=>{selectRealm(Number(e.target.value));e.target.blur()},'change');
+bind('compare',()=>{compareDry=!compareDry;realmUI();mix()});
+function drawRealm(pos){
+ const fraction=pos/state.period%1,count=tracks.slice(4).filter(t=>!silent(t)).length;
+ const label=!count?(tracks.length===4?'Awaiting guitar':'All takes muted'):compareDry?'Original':('Bar '+(1+Math.floor(fraction*state.period))+' · '+timeText(state.period*secBar()));
+ if($('stage').textContent!==label){$('stage').textContent=label;$('ticks').innerHTML=''}
+ const g=$('orbit').getContext('2d');
+ g.clearRect(0,0,680,144);
+ for(let j=0;j<13;j++){
+   g.beginPath();
+   for(let x=0;x<=680;x+=4){
+     const u=x/680,h=otherEnergy(u*state.period);
+     const wave=Math.sin(u*18+j*.23+pos*.54)+.45*Math.cos(13*u-j*.28+pos*.23);
+     const y=other.world===4?124-100*h+wave*10:72+Math.sin(u*Math.PI)*((j-6)*6+wave*22*h);
+     g.lineTo(x,y);
+   }
+   g.strokeStyle='rgba(154,228,224,'+(.22+.026*j)+')';g.lineWidth=1.55;g.stroke();
+ }
+ g.fillStyle='#f7deb2';g.fillRect(fraction*676,4,3,136);
+}

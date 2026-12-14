@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0b0c">
 <title>Aftertone · Guitar studio</title>
-<link rel="stylesheet" href="studio.css?v=039f8c7ce7">
+<link rel="stylesheet" href="studio.css?v=42eb62b617">
 </head>
 <body>
 <header><div class="wrap top">
@@ -39,7 +39,7 @@
 </div>
 <section class="recorder" aria-label="Loop recorder">
   <div class="settings">
-    <label>Backing <select id="backing"><option value="studio">Full studio</option><option value="rhythm">Bass &amp; drums</option><option value="click">Click only</option><option value="quiet">No backing</option><option value="ascend">Ascend · guitar only</option></select></label>
+    <label>Backing <select id="backing"><option value="studio">Full studio</option><option value="rhythm">Bass &amp; drums</option><option value="click">Click only</option><option value="quiet">No backing</option><option value="ascend">Ascend · guitar only</option><option value="other">Otherworlds</option></select></label>
     <label>Take <select id="duration"><option value="2">2 bars</option><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option><option value="0">Free</option></select></label>
     <label id="guideLabel">Cue <select id="cueStyle"><option value="chords">Chords</option><option value="melody">Melody</option><option value="swell">Swell</option></select></label>
     <button id="pedal" class="outline" data-icon="plug">Footswitch</button>
@@ -59,6 +59,13 @@
  </section>
  <aside>
   <div class="flex"><h2><span data-icon="orbit"></span><span id="sideTitle">Conductor</span></h2><button class="switch" id="auto" role="switch" aria-label="Autonomous conductor" aria-checked="true"></button></div>
+  <div id="otherPanel" hidden>
+   <select id="realm" aria-label="Otherworlds sound"></select>
+   <p id="realmNote"></p>
+   <div id="realmControls" class="controls"></div>
+   <button class="outline" id="compare" aria-pressed="false">Hear original</button>
+   <p id="realmHelp"></p>
+  </div>
   <div id="practiceHelp" hidden>
    <div id="practiceChords"></div>
    <p>Press Play to rehearse. Hold each chord for eight beats. Stop to return to the first chord.</p>
@@ -84,6 +91,6 @@
 <dialog id="modal"><div class="flex"><h2 id="heading"></h2><button id="close" class="icon" data-icon="x" aria-label="Close"></button></div><div id="content"></div></dialog>
 <div id="notice" role="status"></div>
 <input hidden type="file" id="files" accept="audio/*" multiple>
-<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=691bd6ab6a"></script><script src="landscape.js?v=173aaa2492"></script><script src="loops.js?v=b39b07b33e"></script><script src="audio.js?v=dac1f067da"></script><script src="ascent.js?v=633231440f"></script><script src="studio.js?v=76156edd99"></script><script src="panels.js?v=657c04ca62"></script>
-<script src="rig.js?v=10d50a1c3c"></script><script src="recording-ui.js?v=b583ce8ee5"></script>
+<script src="music.js?v=5d76b566f9"></script><script src="presets.js?v=691bd6ab6a"></script><script src="landscape.js?v=173aaa2492"></script><script src="loops.js?v=7ed3cee24f"></script><script src="audio.js?v=cdedd131fc"></script><script src="ascent.js?v=e4bed304df"></script><script src="otherworlds.js?v=3cf016b7ca"></script><script src="studio.js?v=354f807092"></script><script src="panels.js?v=455630c9d2"></script>
+<script src="rig.js?v=6a70c3d728"></script><script src="recording-ui.js?v=87ce568d58"></script>
 </body></html>

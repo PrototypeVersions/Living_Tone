@@ -27,7 +27,7 @@ class AudioWorkletNode extends Node{
 }
 const env={assert,AudioWorkletNode,setTimeout(fn){env.clean=fn},AudioContext,window:{AudioContext},Worker:class{},Blob,URL,TextEncoder,TextDecoder,console,
  confirm:()=>true,transport(){},renderTracks(){},renderScene(){},refreshRecorder(){},toast(){},bind(){},inputUI(){},$:()=>({close(){}})};
-const code=['music.js','loops.js','audio.js','ascent.js','panels.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
+const code=['music.js','loops.js','audio.js','ascent.js','otherworlds.js','panels.js'].map(n=>fs.readFileSync(__dirname+'/../'+n,'utf8')).join('\n');
 vm.runInNewContext(code+`
 (async()=>{
  tracks=voices.map(name=>({name,volume:78}));
@@ -84,6 +84,36 @@ vm.runInNewContext(code+`
  const build=packSession();backing='studio';resetAscent();
  await restore(build);assert.equal(backing,'ascend');assert.equal(ascent.path,'wander');assert.equal(ascent.space,49);
  await play();halt(false);await play();halt();
+ backing='other';state.id=0;state.root=4;state.bpm=60;
+ assert.equal([0,2,4,6].map(i=>chordAt(i).name).join(' '),'Em Cmaj7 G Dsus2');
+ for(let w=0;w<5;w++){
+   resetOther({world:w,amount:86,hall:47});
+   await play();
+   ctx.currentTime=started+4.01;tick();
+   assert([...active].every(s=>s.owner?.buffer));
+   assert([...active].some(s=>s.owner?.buffer&&s!==s.owner.source));
+   assert.equal(tracks[5].realm.out.gain.value,.86);
+   compareDry=true;mix();
+   assert.equal(tracks[5].realm.out.gain.value,0);assert.equal(tracks[5].layer.gain.value,1);
+   assert.equal(ascentRoom.out.gain.value,0);
+   halt();assert.equal(active.size,0);assert(!tracks[5].realm);
+   assert.deepEqual(tracks[5].buffer.getChannelData(0),original);
+ }
+ const realmProject=packSession();backing='studio';resetOther();
+ await restore(realmProject);assert.equal(backing,'other');assert.equal(other.world,4);
+ assert(!compareDry);assert.equal(other.amount,86);
+ await capture();assert.equal(fixed.frames,ctx.sampleRate*32);
+ for(let i=0;i<8;i++){ctx.currentTime=started+.001+i*4;tick()}
+ assert.equal(fixed.clicks.length,36);
+ ctx.currentTime=fixed.end+.004;tick();
+ const after=Float32Array.from({length:fixed.frames},(_,i)=>.11*Math.sin(i*.12));
+ finishFixed(fixed,{samples:after});
+ assert(tracks.at(-1).source);assert([...active].some(s=>s.owner===tracks.at(-1)&&s!==s.owner.source));
+ halt();
+ const x=Float64Array.from({length:8192},(_,i)=>Math.sin(i*.021)),y=new Float64Array(x.length),z=x.slice();
+ transform(x,y);transform(x,y,true);
+ assert(x.every((v,i)=>Math.abs(v-z[i])<1e-9));
+ console.log('Otherworlds · five engines, isolated sources, bypass, save, capture, immediate handoff and FFT passed');
  console.log('Both Ascend paths, source isolation, hold, saved settings, original samples and grid lock passed');
  console.log('Fixed loop, anchor, second take, WAV, count-in and cancellation passed');
  console.log('Mock transport, take, project round-trip and corrupted project checks passed');

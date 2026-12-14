@@ -4,6 +4,18 @@
 
 Aftertone is a guitar instrument for Chrome. Play into it, leave a little space, and listen for another voice picking up the rhythm of your phrase. All audio and preset processing happens in the tab. There are no external scripts, cloud uploads or account requirements.
 
+## Otherworlds · Slow Drift
+
+[Open the guided experiment](https://prototypeversions.github.io/Living_Tone/?mode=otherworlds) · [Run silent audio checks](https://prototypeversions.github.io/Living_Tone/tests/otherworlds.html)
+
+1. Use headphones. The link opens Cathedral in E minor, 60 BPM, eight bars. It sends no MIDI. The suggestion assumes the customized TMP slot 155. A clean sound with gentle reverb also works. Check the actual preset on your unit.
+2. Press Play with no takes to rehearse the moving fretboard. Open Play guide for all four diagrams. Stop to return to Em. Connect input separately from MIDI and verify that the meter responds only to the guitar.
+3. Press R once while stopped. After four clicks, hold Em, Cmaj7, G and Dsus2 for eight beats each. Pick the highlighted string on beats 1–6, then let it ring. The timed take loops automatically after 32 seconds. Count-in and guide clicks only go to the local monitor.
+4. Leave the guitar alone. Select another sound in Otherworlds. The new texture enters on an upcoming bar while the existing tail decays. Hear original bypasses the transformations and hall. The playback rate, reverse, fader, pan and any hardware effects already recorded remain. Record mix captures the performance. Save project keeps your source and settings. Projects reopen stopped with processing enabled.
+5. To use existing recordings, open the project first, then choose Backing → Otherworlds. This keeps its key, tempo and takes. The four-chord exercise is tied to the first soundscape in E minor. You can also import audio. Changing in or out of this mode resets transport.
+
+Cathedral freezes the magnitude spectrum of several moments of a bar and overlaps inverse FFT frames with different phases. Gravity reverses the ringing strings one and two octaves lower. Mirage scatters tiny fragments at octave speeds. Erosion rearranges longer fragments, varies tape speed and reduces sample resolution. Ascension combines low, suspended and high copies with bursts of grains across a slow arc. Each uses a filtered feedback delay and a shared stereo hall. The engine does not listen to live input or change a pedal. It works from the saved audio in the tab. It makes no claim to emulate a specific hardware algorithm. Up to four layers receive new fragments each bar, rotating on larger projects. Muting a layer cuts its direct and processed voices. Shared reverb can ring out.
+
 ## Hands-free recording
 
 [Start Silver Tide with bass and drums](https://prototypeversions.github.io/Living_Tone/?practice=silver) · [Check the recorder without hardware](https://prototypeversions.github.io/Living_Tone/tests/recording.html)

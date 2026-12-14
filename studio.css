@@ -231,3 +231,20 @@ body.focus .recorder{display:none}
  .slotRow label{width:100%}
  .expRecipe{grid-template-columns:repeat(2,1fr)}
 }
+
+#otherPanel{margin-top:16px}
+#realm{width:100%;font-size:16px;cursor:pointer;color:#bdede9;background:#1c2828;border-color:#375151}
+#realmNote,#realmHelp,.firstTake p{font-size:13px;line-height:1.55;color:#bcbfc4;margin:12px 0 17px}
+#realmHelp{margin-bottom:0}
+#compare{width:100%;margin-top:18px}
+#compare[aria-pressed=true]{color:#b7efeb;border-color:#558783}
+#realmControls{grid-template-columns:1fr}
+#otherPanel:not([hidden])~#chapter #stage{color:#ade7e2}
+.firstTake{padding:24px}
+.firstTake b{font-size:clamp(16px,2vw,21px);color:#c6eeea}
+.firstTake p{max-width:54ch;margin-bottom:0}
+.driftSheet{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.driftSheet section{border:1px solid var(--edge);background:#101012;border-radius:10px;padding:9px}
+.driftSheet small{float:right}
+.driftSheet svg{display:block;width:100%;height:auto;margin-top:8px}
+@media(max-width:510px){.driftSheet{grid-template-columns:1fr}}

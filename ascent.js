@@ -131,12 +131,13 @@ function openAscentRoom(){
  hall.connect(out);ascentRoom={send,out};
 }
 function mixAscent(){
- const on=backing==='ascend';
+ const alternate=backing==='other',on=backing==='ascend'||alternate;
  if(on)openAscentRoom();
  if(!ascentRoom)return;
- smooth(ascentRoom.out.gain,on?ascent.space*.017:0);
+ smooth(ascentRoom.out.gain,alternate?(compareDry?0:other.hall*.014*other.amount/100):on?ascent.space*.017:0);
  if(!on){ascentRoom.send.gain.cancelScheduledValues(ctx.currentTime);smooth(ascentRoom.send.gain,0);return}
  for(const t of tracks.slice(4)){
+   if(alternate){otherPath(t);realmLevel(t)}
    if(t.cloud)continue;
    t.fader.connect(ascentRoom.send);
    t.cloud=ctx.createBiquadFilter();t.cloud.frequency.value=2900;t.cloud.Q.value=.35;

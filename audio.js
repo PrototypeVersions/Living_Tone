@@ -85,6 +85,7 @@ function cutBuffer(t,offset,len,reverse){
 function startClip(t,time,position=0,bridge=null){
  if(t.source){t.source.stop();t.source=null}
  if(!playing)return;
+ if(backing==='other'){otherPath(t);realmLevel(t)}
  const s=eventSource(ctx.createBufferSource(),t);
  s.buffer=t.reverse?cutBuffer(t,0,t.buffer.duration,true):t.buffer;
  const rate=clipRate(t);
@@ -107,6 +108,12 @@ function echo(t,bar,time,energy,r){
  source.start(time);
 }
 function schedule(bar,time){
+ if(backing==='other'){
+   // Practice clicks go straight to headphones and stop at the loop boundary.
+   if(fixed&&bar>=fixed.index&&bar<fixed.index+fixed.bars)
+     for(let k=0;k<4;k++)fixed.clicks.push(clickBeat(time+k*secBar()/4,k===0));
+   return scheduleOther(bar,time);
+ }
  if(backing==='ascend')return scheduleAscent(bar,time);
  scheduleGuides(bar,time);
  const {energy,stage}=movement(bar,state.period),m=state.auto&&backing==='studio'?state.motion/100:0;
@@ -159,7 +166,7 @@ async function play(){
 }
 function startTransport(begin){
  started=begin-paused;nextBar=Math.ceil(paused/secBar());playing=true;
- if(backing!=="ascend"&&paused>0&&nextBar*secBar()-paused>.15){
+ if(backing!=="other"&&backing!=="ascend"&&paused>0&&nextBar*secBar()-paused>.15){
    // Restore the sustained bed and the unsounded notes of this bar on resume.
    const b=Math.floor(paused/secBar()),offset=paused-b*secBar();
    const list=score(state.id,b,.56,.5,state.root);
@@ -173,12 +180,13 @@ function halt(reset=true,finishMix=reset){
  if(follow||midiOut)stopMotion();
  if(fixed)cancelFixed();
  if(reset){cueOrigin=0;if(backing==='ascend')resetArc()}
- if(backing==='ascend'&&ascentRoom)ascentRoom.send.gain.cancelScheduledValues(ctx.currentTime);
+ if((backing==='ascend'||backing==='other')&&ascentRoom)ascentRoom.send.gain.cancelScheduledValues(ctx.currentTime);
  paused=reset?0:elapsed();playing=false;
  for(const s of active)s.stop();
  for(const t of tracks){
    if(t.buffer)t.savedPosition=reset?0:t.source?Math.max(0,ctx.currentTime-t.origin):t.savedPosition;
    t.source=null;
+   if(t.realm)releaseRealm(t);
    if(!t.layer)continue;
    for(const p of [t.layer.gain,t.pan.pan,t.filter.frequency])p.cancelScheduledValues(ctx.currentTime);
  }
@@ -198,7 +206,9 @@ function addClip(a,sr,name,opts={},bridge=null){
  tracks.push(t);connect(t);mix();
  if(playing){
    if(backing==='ascend')t.layer.gain.value=.26;
-   startClip(t,ctx.currentTime+.035,0,bridge);
+   const start=ctx.currentTime+.035;
+   startClip(t,start,0,bridge);
+   if(backing==='other'&&bridge)scheduleOther(bridge.index+bridge.bars,start,t);
  }
  renderTracks();return t;
 }

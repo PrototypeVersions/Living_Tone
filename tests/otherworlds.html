@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Aftertone · Otherworlds checks</title>
+<style>body{background:#101415;color:#e2ece9;font:16px/1.6 system-ui;max-width:48rem;margin:8vh auto;padding:1em}a{color:#b6e8e1}pre{white-space:pre-wrap}</style>
+<a href="../?mode=otherworlds">Open Otherworlds</a><h1>Otherworlds audio checks</h1>
+<p>Silent offline renders of a synthetic plucked arpeggio. No microphone, speakers, MIDI or personal files.</p><pre>Rendering…&#10;</pre>
+<script src="../music.js?v=5d76b566f9"></script><script src="../loops.js?v=7ed3cee24f"></script><script src="../audio.js?v=cdedd131fc"></script>
+<script src="../ascent.js?v=e4bed304df"></script><script src="../otherworlds.js?v=3cf016b7ca"></script>
+<script>
+const report=s=>document.querySelector('pre').textContent+=s+'\n';
+function renderTracks(){}
+async function checkWorld(world,mute=false,bypass=false){
+ const sr=24000;
+ backing='other';state.bpm=120;state.period=20;ascentRoom=null;resetOther({world});compareDry=bypass;
+ ctx=new OfflineAudioContext(2,sr*6,sr);playing=false;
+ master=gain(ctx.destination);limiter=ctx.createDynamicsCompressor();
+ limiter.threshold.value=-11;limiter.knee.value=7;limiter.ratio.value=10;limiter.attack.value=.004;limiter.release.value=.24;
+ limiter.connect(master);bus=gain(limiter);wet=gain(master,0);delay=ctx.createDelay(2);
+ tracks=voices.map(name=>({name,volume:70}));
+ const input=Float32Array.from({length:sr*2},(_,i)=>{
+   const t=i/sr;
+   return [164.81,246.94,329.63].reduce((v,f,k)=>{
+     const dt=t-k*.51;
+     return dt<0?v:v+.26*Math.sin(2*Math.PI*f*dt)*Math.exp(-6*dt);
+   },0);
+ });
+ const clip=addClip(input,sr,'Arpeggio',{bars:1,anchor:0,mute});
+ const before=clip.buffer.getChannelData(0).slice();
+ playing=true;started=0;startClip(clip,0);
+ for(let i=0;i<3;i++)schedule(14+i,2*i);
+ if([...active].some(s=>!s.owner?.buffer))throw Error('Unexpected generated voice');
+ const out=await ctx.startRendering(),a=out.getChannelData(0),b=out.getChannelData(1);
+ const after=clip.buffer.getChannelData(0);
+ if(!before.every((v,i)=>v===after[i]))throw Error('Source changed');
+ const {peak,rms}=stats(a);
+ report(realms[world][0]+(mute?' muted':bypass?' original':'')+' · peak '+peak.toFixed(4)+' · RMS '+rms.toFixed(4));
+ if(mute?peak!==0:!(peak<1&&rms>.001))throw Error('Level outside range');
+ if(!mute&&!bypass&&!b.some((v,i)=>Math.abs(v-a[i])>.001))throw Error('Stereo image missing');
+ return a;
+}
+(async()=>{
+ const original=await checkWorld(0,false,true),outputs=[original];
+ for(let k=0;k<5;k++){
+   const a=await checkWorld(k);
+   for(const b of outputs)if(!a.some((v,i)=>Math.abs(v-b[i])>.005))throw Error('Matching renders');
+   outputs.push(a);
+ }
+ await checkWorld(0,true);
+ report('All Otherworlds checks passed.');
+})().catch(e=>report('Failed · '+e.message));
+</script></html>

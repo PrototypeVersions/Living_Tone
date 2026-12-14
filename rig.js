@@ -13,6 +13,11 @@ function toneIdea(){
  let role=w.name,tip=w.tip,detail=w.tip;
  // Invert the generated Fender expression ranges to show pedal positions.
  const exp=w.tone.map((v,i)=>Math.round(100*clamp((v-[8,8,6,4][i])/[54,70,51,45][i])));
+ if(backing==='other'&&driftGuide())return {
+   name:'FX: Pedal Board 2',role:'Slow Drift',tip:'Try TMP 155. Let each chord ring for eight beats.',
+   detail:'Use your customized TMP slot 155. Begin with Chorus, Space Delay and Large Hall on. The effect you hear after recording comes from the browser.',
+   exp:[16,28,35,20]
+ };
  if(silver()&&loopBars){
    const cue=guideMode(),data=roleIdeas[cue];
    [role,tip,detail]=data;
@@ -22,7 +27,7 @@ function toneIdea(){
  }
  return {name,role,tip,detail,exp};
 }
-function slotKey(){return 'aftertone:tmp-slot:v1:'+state.id}
+function slotKey(){return 'aftertone:tmp-slot:v1:'+(backing==='other'&&driftGuide()?'drift':state.id)}
 function savedSlot(){
  try{
    const n=Number(localStorage.getItem(slotKey()));
@@ -131,11 +136,13 @@ bind('tone',()=>rig());bind('motionStop',()=>stopMotion());
 
 function rig(buildOpen=false){
  const w={...worlds[state.id],bpm:state.bpm},idea=toneIdea(),saved=savedSlot();
- const n=saved||lastRecall;
+ const drift=driftGuide();
+ const n=saved||lastRecall||(drift?155:null);
+ const linkName=drift?'Slow Drift':w.name;
  panel('Rig',`
  <div class="rigHead"><small>Suggested preset · ${esc(idea.role)}</small>
  <strong>${esc(idea.name)}</strong><p>${esc(idea.detail)}</p></div>
- <details class="drawer" ${buildOpen?'open':''}><summary>Get this preset · TMP or THR</summary>
+ <details class="drawer" ${buildOpen?'open':''}><summary>${drift?"Alternative preset · AT Silver Tide":"Get this preset · TMP or THR"}</summary>
  <p>Load your private builder ZIPs here. Aftertone reads them locally. Import the Fender .preset into a spare My Presets slot with Pro Control, or open the Yamaha .thrl6p in THR Remote.</p>
  <button class="outline" id="packs">Load builder ZIPs</button><input type="file" id="zips" accept=".zip" multiple hidden><div id="exports"></div></details>
  <div class="box rigBox">
@@ -143,7 +150,7 @@ function rig(buildOpen=false){
  <p>${midiOut?'Control · Channel 1. Check the TMP display for the active preset.':'Use USB MIDI receive for PC and CC on channel 1 or Omni. Connecting sends no commands.'}</p>
  <div class="slotRow"><label for="slot">My Presets</label><input type="number" min="1" max="504" step="1" placeholder="1–504" id="slot" value="${n||''}">
  <button id="go" class="solid" ${midiOut?'':'disabled'}>Recall slot</button></div>
- <div class="slotActions"><button id="remember">Remember for ${esc(w.name)}</button><button id="forgetSlot" ${saved?'':'hidden'}>Forget</button></div>
+ <div class="slotActions"><button id="remember">Remember for ${esc(linkName)}</button><button id="forgetSlot" ${saved?'':'hidden'}>Forget</button></div>
  <p id="slotState"></p>
  </div>
  <details class="drawer" id="express" ${moving()?'open':''}><summary>Expression &amp; motion</summary>
@@ -179,7 +186,7 @@ function rig(buildOpen=false){
  bind('copyPreset',()=>saveFile(copy.info.displayName+'.preset',new Blob([Presets.encode(copy)])));
  function slotStatus(){
    const slot=savedSlot(),mismatch=lastRecall&&slot&&slot!==lastRecall;
-   $('slotState').textContent=(slot?'Saved here for '+w.name+' · #'+slot:'No linked slot. Remember saves only in this browser.')+
+   $('slotState').textContent=(slot?'Saved here for '+linkName+' · #'+slot:'No linked slot. Remember saves only in this browser.')+
      (lastRecall?'  /  Last recall sent · #'+lastRecall:'')+(mismatch?' · Check preset':'');
    $('slotState').classList.toggle('different',!!mismatch);
    $('forgetSlot').hidden=!slot;showTone();
@@ -225,7 +232,7 @@ function rig(buildOpen=false){
  <button class="outline" id="map">Read labels from .preset</button><input type="file" id="mapFile" hidden accept=".preset">
  <p>For eight-effects mode only. The generated AT presets have no switch assignments. Checkmarks show commands sent.</p>
  <fieldset id="fx" ${liveControls?'':'disabled'}></fieldset></details>`;
- $('boardLabel').textContent=board?'File labels · '+board.info.displayName:lastRecall===155?'Assumed labels from your customized FX Pedal Board 2. Verify them on the TMP.':'Check EXP Assign on the TMP. Suggested positions assume the generated AT preset.';
+ $('boardLabel').textContent=board?'File labels · '+board.info.displayName:lastRecall===155?'Assumed labels from your customized FX Pedal Board 2. Verify them on the TMP.':drift?'Check EXP Assign against your customized slot 155.':'Check EXP Assign on the TMP. Suggested positions assume the generated AT preset.';
  $('motionKind').value=motionStyle;
  bind('allowFX',()=>{
    liveControls=$('allowFX').checked;

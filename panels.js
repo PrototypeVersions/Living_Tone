@@ -15,6 +15,7 @@ function choices(title,list,fn){
  list.forEach((_,i)=>bind('item'+i,()=>{closePanel();return fn(i)}));
 }
 function choose(){
+ if(backing==='other')return choices('Otherworlds',realms.map(([name,tip],i)=>[name,tip,i===other.world]),selectRealm);
  choices('Soundscapes',worlds.map((w,i)=>[w.name,w.feel+' · '+notes[w.key]+'m · '+w.bpm+' BPM',i===state.id]),i=>change(i));
 }
 function periodPanel(){
@@ -52,10 +53,11 @@ function layerPanel(t){
  function restart(){if(playing)startClip(t,ctx.currentTime+.025);renderTracks()}
  bind('reverse',()=>{t.reverse=!t.reverse;restart();layerPanel(t)});
  bind('rate',()=>{t.rate=+$('rate').value;restart()},'change');
- bind('remove',()=>{if(!confirm('Remove this layer from the session?'))return;for(const s of active)if(s.owner===t)s.stop();t.fader.disconnect();tracks.splice(tracks.indexOf(t),1);mix();renderTracks();closePanel()});
+ bind('remove',()=>{if(!confirm('Remove this layer from the session?'))return;for(const s of active)if(s.owner===t)s.stop();if(t.realm)releaseRealm(t);t.fader.disconnect();tracks.splice(tracks.indexOf(t),1);mix();renderTracks();closePanel()});
  bind('cut',()=>{const p=t.best[+$('phrase').value];const clip=cutBuffer(t,p.start,p.length,false);const child=addClip(clip.getChannelData(0),clip.sampleRate,t.name+' · phrase',{solo:t.solo});t.mute=true;t.solo=false;mix();renderTracks();closePanel();toast(child.name+' added')});
 }
 function guide(){
+ if(driftGuide())return driftSheet();
  const w=worlds[state.id],strings=[64,59,55,50,45,40],scale=[0,3,5,7,10];
  panel(w.name+' · Play guide','<p>'+w.tip+'</p><div class="line" id="chords">'+w.chords.map((d,i)=>'<button class="outline" id="chord'+i+'">'+notes[(state.root+degree(d))%12]+([0,3,4].includes(d)?'m':'')+'</button>').join('')+'</div><p>'+notes[state.root]+' minor pentatonic · White marks the root. High E is on top. Tap any marked note or chord to hear it.</p><div id="board"></div><button class="solid" id="jam">'+(playing?'Pause':'Play')+' backing</button>');
  for(const midi of strings)for(let f=0;f<=12;f++){
@@ -81,14 +83,14 @@ async function preview(midi){
 // Length-prefixed JSON followed by mono, native float PCM for each take.
 function packSession(){
  const data=tracks.map(t=>({name:t.name,volume:t.volume,mute:!!t.mute,solo:!!t.solo,boost:t.boost||0,balance:t.balance||0,rate:t.rate||1,reverse:!!t.reverse,bars:t.bars||0,anchor:t.anchor||0,length:t.buffer?.length||0,sr:t.buffer?.sampleRate||0}));
- const meta=new TextEncoder().encode(JSON.stringify({version:1,state,data,loopBars,backing,takeGuide,ascent}));
+ const meta=new TextEncoder().encode(JSON.stringify({version:1,state,data,loopBars,backing,takeGuide,ascent,other}));
  const size=new DataView(new ArrayBuffer(4));size.setUint32(0,meta.length,true);
  return new Blob([size,meta,...tracks.slice(4).map(t=>t.buffer.getChannelData(0))],{type:'application/octet-stream'});
 }
 function valid(n,l,h){if(!Number.isFinite(n)||n<l||n>h)throw Error('Invalid project value');return n}
 async function restore(f){
  const len=new DataView(await f.slice(0,4).arrayBuffer()).getUint32(0,true);valid(len,1,65536);
- const {version,state:s,data,loopBars:bars,backing:mode,takeGuide:guideMode,ascent:settings}=JSON.parse(await f.slice(4,len+4).text());
+ const {version,state:s,data,loopBars:bars,backing:mode,takeGuide:guideMode,ascent:settings,other:realmSettings}=JSON.parse(await f.slice(4,len+4).text());
  if(version!==1||!Array.isArray(data)||data.length<4||data.length>16||typeof s.auto!=='boolean')throw Error('Not an Aftertone project');
  for(const [key,lo,hi] of [['id',0,4],['root',0,11],['bpm',45,160],['period',20,2400],['volume',0,100],['motion',0,100],['space',0,100],['memory',0,100]])
    if(!Number.isInteger(valid(s[key],lo,hi)))throw Error('Invalid project');
@@ -113,8 +115,8 @@ async function restore(f){
  if(!confirm('Replace the current session with this saved project?'))return;
  halt();if(midiOut)disarmRig();follow=false;tracks.forEach(t=>t.fader?.disconnect());tracks=imported;
  loopBars=loopLengths.includes(bars)?bars:8;
- backing=['studio','rhythm','click','quiet','ascend'].includes(mode)?mode:'studio';
- resetAscent(settings);
+ backing=['studio','rhythm','click','quiet','ascend','other'].includes(mode)?mode:'studio';
+ resetAscent(settings);resetOther(realmSettings);
  takeGuide=['chords','melody','swell'].includes(guideMode)?guideMode:'chords';
  for(const key of Object.keys(state))state[key]=s[key];mix();renderScene();refreshRecorder();closePanel();toast('Project restored');
 }

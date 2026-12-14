@@ -92,9 +92,10 @@ function drawWaves(pos){
  });
 }
 function renderTracks(){
- $('count').textContent=tracks.length;
+ $('count').textContent=tracks.length-(backing==='other'?4:0);
  $('mixer').replaceChildren();
  tracks.forEach((t,i)=>{
+   if(backing==='other'&&i<4){t.canvas=null;return}
    const row=document.createElement('div');row.className='track';row.classList.toggle('quiet',silent(t));
    const sub=t.buffer?(t.reverse?'Rev · ':'')+(t.bars?(t.bars/t.rate)+' bars':timeText(t.buffer.duration/t.rate)):['Atmosphere','Melody','Bass','Overtones'][i];
    row.innerHTML='<div class="badge">'+icon(voiceIcons[i]||'guitar')+'</div><div><strong>'+esc(t.name)+'</strong><small>'+sub+'</small></div><canvas class="wave" width="760" height="98" aria-hidden="true"></canvas><div class="pair"><button aria-label="Mute '+esc(t.name)+'" aria-pressed="'+!!t.mute+'" class="'+(t.mute?'on':'')+'">M</button><button aria-label="Solo '+esc(t.name)+'" aria-pressed="'+!!t.solo+'" class="'+(t.solo?'on':'')+'">S</button></div><input id="v'+i+'" aria-label="'+esc(t.name)+' volume" type="range" max="110"><button aria-label="Edit '+esc(t.name)+'" class="icon">'+icon('more')+'</button>';
@@ -104,6 +105,11 @@ function renderTracks(){
    buttons[2].onclick=()=>layerPanel(t);
    range('v'+i,t.volume,n=>{t.volume=n;mix()});
  });
+ if(backing==='other'&&tracks.length===4){
+   const intro=document.createElement('div');intro.className='firstTake';
+   intro.innerHTML=driftGuide()?'<b>Em &nbsp; → &nbsp; Cmaj7 &nbsp; → &nbsp; G &nbsp; → &nbsp; Dsus2</b><p>Press Play to rehearse the fretboard. Stop, connect your guitar input, then press R. After four clicks, follow the white dot.</p>':'<b>Start with a recording</b><p>Import a take or connect your input and press R. Leave space for the notes to ring.</p>';
+   $('mixer').append(intro);
+ }
  drawWaves(elapsed()/secBar());
 }
 function renderScene(){
@@ -117,6 +123,7 @@ function renderScene(){
  landscape($('land'),state.id);renderTracks();drawArc(0);
 }
 function drawArc(pos){
+ if(backing==='other')return drawRealm(pos);
  if(backing==='ascend')return drawAscent(pos);
  const {stage,phase}=movement(pos,state.period);
  const title=state.auto?'0'+(stage+1)+' · '+stages[stage]:'Manual';
@@ -162,7 +169,8 @@ async function change(id,root=worlds[id].key,bpm=worlds[id].bpm){
 }
 bind('play',()=>playing?halt(false):play());
 bind('stop',()=>halt());
-bind('prev',()=>change((state.id+4)%5));bind('next',()=>change((state.id+1)%5));
+bind('prev',()=>backing==='other'?selectRealm((other.world+4)%5):change((state.id+4)%5));
+bind('next',()=>backing==='other'?selectRealm((other.world+1)%5):change((state.id+1)%5));
 bind('choose',()=>choose());bind('tempo',()=>tuning());bind('key',()=>tuning());
 bind('auto',()=>{state.auto=!state.auto;$('auto').setAttribute('aria-checked',String(state.auto));if(!state.auto){if(follow)stopMotion();tracks.forEach(t=>{if(t.layer){for(const [p,v] of [[t.layer.gain,1],[t.pan.pan,(t.balance||0)/100],[t.filter.frequency,13500]]){p.cancelScheduledValues(ctx.currentTime);smooth(p,v,.2)}}})}});
 bind('period',()=>periodPanel());bind('focus',()=>{$('focus').innerHTML=icon(document.body.classList.toggle('focus')?'shrink':'expand')});

@@ -155,7 +155,7 @@ function guideLevels(){
 function chordAt(bar){
  const seq=worlds[state.id].chords,d=seq[Math.floor(bar/2)%seq.length];
  const root=(state.root+degree(d))%12;
- return {d,root,name:notes[root]+([0,3,4].includes(d)?'m':'')};
+ return {d,root,name:backing==='other'&&driftGuide()?driftChords[Math.floor(bar/2)%4][0]:notes[root]+([0,3,4].includes(d)?'m':'')};
 }
 function rhythmScore(bar){
  const chord=chordAt(bar),next=chordAt(bar+1),change=next.d!==chord.d;

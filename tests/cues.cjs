@@ -1,7 +1,7 @@
 // The guide must complete a full phrase both during capture and immediately
 // after the worklet hands playback back to the running transport.
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
-const scripts=['music.js','loops.js','audio.js','ascent.js','recording-ui.js'];
+const scripts=['music.js','loops.js','audio.js','ascent.js','otherworlds.js','recording-ui.js'];
 const code=scripts.map(p=>fs.readFileSync(__dirname+'/../'+p,'utf8')).join('\n');
 const events={},elements={};
 function element(){
@@ -50,5 +50,15 @@ events.cueStyle({target:{value:'melody',blur(){}}});
 assert.equal(cueOrigin,4);assert.equal($('recordState').textContent,'Get ready');
 for(let i=0;i<8;i++){ctx.currentTime=(4+i)*secBar();step(i)}
 halt();assert.equal(cueOrigin,0);
+backing='other';state.root=4;state.bpm=60;playing=true;started=0;
+tracks=[{},{},{},{}];loopBars=8;
+for(let j=0;j<32;j++){
+ ctx.currentTime=j+.01;showCount();
+ const i=Math.floor(j/8),pick=driftPick(i,j%8);
+ assert.equal($('nowNote').textContent,['Em','Cmaj7','G','Dsus2'][i]);
+ assert($('nextNote').textContent.startsWith(pick<0?'Let ring':'Pick '+stringNames[pick]));
+ assert($('strings').innerHTML.includes('<svg'));
+}
+console.log('All 32 Slow Drift beats and chord diagrams passed');
 console.log(scenarios+' timing scenarios passed through recording, two repeats, mid-loop selection and reset');
 `,env);
