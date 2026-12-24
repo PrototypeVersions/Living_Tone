@@ -78,6 +78,7 @@ function dropCapture(p){
 function cancelFixed(message='Take cancelled'){
  const p=fixed;if(!p)return;
  fixed=null;
+ globalThis.blooperMotion?.finish(p);
  if(backing==='other')stopOtherGuide();
  for(const click of p.clicks){click.env.disconnect();click.osc.stop()}
  dropCapture(p);inputUI();toast(message);
@@ -85,6 +86,7 @@ function cancelFixed(message='Take cancelled'){
 function finishFixed(p,data){
  if(fixed!==p)return;
  fixed=null;
+ globalThis.blooperMotion?.finish(p);
  try{
    if(data.error)throw Error(data.error);
    const t=addClip(data.samples,ctx.sampleRate,'Guitar '+(tracks.length-3),{
@@ -128,6 +130,7 @@ async function startFixed(){
      const click=clickBeat(p.start-(4-i)*p.beat,i===0);
      p.clicks.push(click);
    }
+   globalThis.blooperMotion?.begin(p);
    if(p.fromStop){
      paused=0;tracks.slice(4).forEach(t=>t.savedPosition=0);
      startTransport(p.start);
