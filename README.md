@@ -103,3 +103,8 @@ The preset importer is designed for the owner's private builders. The Fender pac
 ## Finish piece — The Last Light
 
 Save your `.aftertone` session before refreshing. Reopen it, then click **Finish piece** beside Record guitar. The new local offline renderer makes a six-movement, 48-bar stereo WAV (3:16 at 60 BPM including the final tail), using only the recorded/imported guitar layers. It honors mute, solo, volume, rate, reverse, loop anchors and balance; it adds octave-shifted, reversed and panned fragments of the source recordings and convolution space. It does not use live input, send MIDI, change original audio or overwrite the project. Preview or download the WAV in the dialog. No device connection is required. The score is independent of the looping Otherworlds/Odyssey transport. The browser must support OfflineAudioContext. Physical pedal behavior is not part of this render. Audio remains local.
+
+
+### Compose journey — A World Beyond
+
+For the second six-layer performance (automated high melody and harmonic loop, bass notes, MOOD harmonics, clear melody, interacting pedal loops, soaring high guitar), use **Compose journey**. It renders a separate eight-movement, 72-bar guitar-only stereo WAV (4:52 at 60 BPM), with an actual silent interlude, longer crossfades and overlapping guitar fragments. The first Finish piece score remains available. Save the project before loading a new version. No live pedal commands are sent during either offline render. The score assumes the six takes are in recording order; it honors mute/solo and volume, and adapts to other layer counts.
