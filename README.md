@@ -98,3 +98,8 @@ node tests/check.cjs /path/to/thr30ii-presets.zip /path/to/tone-master-pro-prese
 The optional private tests check five Yamaha exports and five Fender builds, DSP budgets, expression references and decoding. The transport test uses mocked audio nodes. The separate browser checks render the dry score and a synthetic loop using OfflineAudioContext. None of these replaces listening tests with the physical equipment.
 
 The preset importer is designed for the owner's private builders. The Fender pack credits Terry Cao's [tmp-atlas](https://github.com/caoterry/tmp-atlas) for model and defaults research. No archive, catalog, factory template or supplied builder script is distributed here.
+
+
+## Finish piece — The Last Light
+
+Save your `.aftertone` session before refreshing. Reopen it, then click **Finish piece** beside Record guitar. The new local offline renderer makes a six-movement, 48-bar stereo WAV (3:16 at 60 BPM including the final tail), using only the recorded/imported guitar layers. It honors mute, solo, volume, rate, reverse, loop anchors and balance; it adds octave-shifted, reversed and panned fragments of the source recordings and convolution space. It does not use live input, send MIDI, change original audio or overwrite the project. Preview or download the WAV in the dialog. No device connection is required. The score is independent of the looping Otherworlds/Odyssey transport. The browser must support OfflineAudioContext. Physical pedal behavior is not part of this render. Audio remains local.
